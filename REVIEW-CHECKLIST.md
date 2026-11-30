@@ -1,9 +1,9 @@
-# Jaryo Adaptive Design Lab — review checklist
+# Jaryo Adaptive Design Lab: review checklist
 
 Non-browser validator: `python3 scripts/validate_lab.py` (expect PASS). Catalog phrase: 19 families · 85 curated + 12 optional (97 total).
 
 ## Pending browser checks (not yet executed in agent box)
-- [ ] Keyboard: per-family radios — unselected entry, arrow wrap, Space select, Expand separate, focus retained after choose
+- [ ] Keyboard: per-family radios, unselected entry, arrow wrap, Space select, Expand separate, focus retained after choose
 - [ ] Focus visible at 200% zoom; no focus loss when switching families
 - [ ] Narrow 320/375: family selector usable; cards stack; summary table scrolls locally; no page-wide horizontal scroll
 - [ ] localStorage: save/reload; malformed JSON; unavailable storage; orphaned IDs preserved separately; reset reports persist vs in-memory

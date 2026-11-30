@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jaryo Composed Reference</title>
 <style>
-/* Jaryo composed reference — the 17 design picks (2026-11-06 export), Copper Workshop tokens (F17.01).
+/* Jaryo composed reference: the 17 design picks (2026-11-06 export), Copper Workshop tokens (F17.01).
    SAMPLE pipeline, fictional data. No network, no storage. */
 :root {
   --bg:#0B1012; --surface:#141A1C; --text:#F4F1EA; --muted:#9AA3A8; --border:#5A676C;
@@ -183,7 +183,7 @@ dialog.review { background: var(--surface); color: var(--text); border: 2px soli
   inset: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); margin: auto; height: fit-content; }
 dialog.review::backdrop { background: rgba(0,0,0,.72); }
 
-/* ---------- F14.02 Thumb Bar (phone) — Step Pager merges into it ---------- */
+/* ---------- F14.02 Thumb Bar (phone): Step Pager merges into it ---------- */
 .thumb { display: none; }
 @media (max-width: 700px) {
   .work { grid-template-columns: 1fr; padding-bottom: calc(var(--thumb) + var(--safe-b) + 12px); }
@@ -213,13 +213,13 @@ dialog.review::backdrop { background: rgba(0,0,0,.72); }
 </head>
 <body>
 <a class="skip" href="#spine">Skip to pipeline</a>
-<div class="sample" role="note">SAMPLE — fictional pipeline and data. Composed from the 17 design picks (export 2026-11-06). Not a product build; nothing runs.</div>
+<div class="sample" role="note">SAMPLE: fictional pipeline and data. Composed from the 17 design picks (export 2026-11-06). Not a product build; nothing runs.</div>
 
 <header class="top">
   <span class="mark">JARYO</span>
   <div class="pipe-name"><h1>Nightly orders → warehouse</h1><span class="sub">pipeline: orders_nightly · adaptor: sample-cli</span></div>
   <span class="spacer"></span>
-  <span class="caps desk-only" id="caps">declares: run · logs · retry — no pause</span>
+  <span class="caps desk-only" id="caps">declares: run · logs · retry, no pause</span>
   <button class="btn desk-only" id="open-palette" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K">⌘K Commands</button>
   <button class="btn desk-only" id="skin" aria-pressed="false">Mono</button>
   <button class="btn primary desk-only" id="run-top">Run pipeline</button>
@@ -308,7 +308,7 @@ dialog.review::backdrop { background: rgba(0,0,0,.72); }
     return `<button type="button" class="step${s.state === "blocked" ? " is-blocked" : ""}${s.state === "failed" ? " is-failed" : ""}${s.unknown ? " is-unknown" : ""}" data-id="${esc(s.id)}" aria-pressed="false">
       <span class="ports" aria-hidden="true"><span class="port in"></span><span class="port out"></span></span>
       <span class="h">${opt}${esc(s.h)}</span>
-      <span class="t">${s.unknown ? "not declared by adaptor — edge seen in run log" : "step_id: " + esc(s.id)}</span>
+      <span class="t">${s.unknown ? "not declared by adaptor; edge seen in run log" : "step_id: " + esc(s.id)}</span>
       <span class="state"><span class="st ${cls}">${word}</span></span>${ticks}${reason}
       <span class="portlabels">${portText(s)}</span>
     </button>`;
@@ -332,8 +332,8 @@ dialog.review::backdrop { background: rgba(0,0,0,.72); }
     for (const s of main) {
       html += `<li>${stepButton(s)}${s.id === "score_risk" ? `<div class="branch">${stepButton(byId.audit_log)}</div>` : ""}</li>`;
       if (s.id === "dedupe_v2") {
-        const ugLabel = forced ? `opened: ${attention.length} inside need${attention.length === 1 ? "s" : ""} attention — cannot hide`
-          : `${showOptional ? "− hide" : "[+" + opts.length + " optional]"} steps — off by default`;
+        const ugLabel = forced ? `opened: ${attention.length} inside need${attention.length === 1 ? "s" : ""} attention; cannot hide`
+          : `${showOptional ? "− hide" : "[+" + opts.length + " optional]"} steps, off by default`;
         html += `<li class="underground"><button type="button" class="ug-btn" id="ug" aria-expanded="${showOptional}" aria-controls="opt-list"${forced ? ' aria-disabled="true"' : ""}>${ugLabel}</button>
           <ul class="optional-steps" id="opt-list" ${showOptional ? "" : "hidden"}>${opts.map(o => `<li>${stepButton(o)}</li>`).join("")}</ul></li>`;
       }
@@ -385,7 +385,7 @@ dialog.review::backdrop { background: rgba(0,0,0,.72); }
     const pager = `<div class="pager${nx.length > 1 ? " has-fork" : ""}">
       <button class="btn" data-dir="prev" data-go="${esc(pv[0] || "")}" ${pv.length ? "" : 'aria-disabled="true"'}><span class="dir">◀ previous</span>${pv.length ? esc(byId[pv[0]].h) + techSub(pv[0]) : "— first step"}</button>
       ${nx.length ? nx.map(n => `<button class="btn" data-dir="next" data-go="${esc(n)}"><span class="dir">next ▶${nx.length > 1 ? " (branch)" : ""}</span>${esc(byId[n].h)}${techSub(n)}</button>`).join("") : `<button class="btn" data-dir="next" aria-disabled="true"><span class="dir">next ▶</span>— last step</button>`}
-    </div>${nx.length > 1 ? `<p class="fork">fork: ${nx.length} next steps — choose one</p>` : ""}`;
+    </div>${nx.length > 1 ? `<p class="fork">fork: ${nx.length} next steps, choose one</p>` : ""}`;
     const binds = s.binds.length ? `<ul class="bindings">${s.binds.map(([k, v]) => `<li><span class="socket"><strong>${esc(k)}</strong> ← <span class="sub">${esc(v)}</span></span><button class="btn" aria-label="Change binding ${esc(k)}">Change</button></li>`).join("")}</ul>` : `<div class="empty"><p>No inputs are declared for this step, so there is nothing to bind.</p></div>`;
     let runs;
     if (s.runs === null) runs = `<div class="empty"><p>Unknown: the adaptor has not declared this step, so Jaryo cannot show its runs. Its existence is inferred from a run-log edge.</p><button class="btn">Show the log line</button></div>`;
@@ -539,7 +539,7 @@ dialog.review::backdrop { background: rgba(0,0,0,.72); }
   }
   function runPalette(i) {
     const c = pal[i]; if (!c) return;
-    if (!c.ok) { announce(`${c.t} is not available — ${c.why.replace(/^n\/a:\s*/, "")}.`); return; }
+    if (!c.ok) { announce(`${c.t} is not available: ${c.why.replace(/^n\/a:\s*/, "")}.`); return; }
     $("#palette-bg").classList.remove("open");
     const handled = c.act ? c.act() : (announce(`SAMPLE: “${c.t}” would run: ${c.cmd}.`), false);
     if (!handled) visibleOpener().focus();
