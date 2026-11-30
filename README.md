@@ -1,6 +1,6 @@
 # Jaryo
 
-Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography and controls, saving choices in your browser, and exporting preferences. Its designs include monochrome, color and red-accent studies.
+Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents.
 
 The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os) and [Nisi](https://github.com/louiscalata/nisi); choosing an option here does not change those projects.
 
@@ -19,7 +19,7 @@ Open `index.html` in your browser. Embedded data loads if fetch is blocked.
 
 ## Installable kit
 
-Jaryo is an installable kit. The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a plain read-only CLI; packaging for that route is kept with the CLI work and is not duplicated here.
+The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a read-only CLI; packaging for that route is kept with the CLI work and is not duplicated here.
 
 Buttons keep text labels (no glyph-only buttons). Missing readings say “Not measured” (the UNKNOWN step state is unchanged). The current-page indicator default is inverted; that is a documented default, not an owner-chosen style.
 
