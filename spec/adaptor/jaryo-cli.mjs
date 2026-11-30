@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Jaryo CLI, the install route chosen in LOU-29: `jaryo connect <target> --manifest <m.json>` reads a pipeline's
-// own record read-only through adaptor/sources.mjs and prints a summary, the view JSON, or a static page.
+// `jaryo connect <target> --manifest <m.json>` reads a pipeline record through
+// the read-only adaptor and prints a summary, the view JSON, or a static page.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -49,18 +49,18 @@ export function main(argv) {
       return 0;
     }
     if (cmd === "--help" || !cmd) {
-      console.log("usage: jaryo connect <target> --manifest <manifest.json> [--kind nisi|record] [--out <view.html> [--force]] [--json]\n       jaryo sources\nRead-only: Jaryo reads the target and the manifest and never writes to them.");
+      console.log("usage: jaryo connect <target> --manifest <manifest.json> [--kind nisi|record] [--out <view.html> [--force]] [--json]\n       jaryo sources\nRead-only: Jaryo reads the target and manifest without changing them.");
       return 0;
     }
-    if (cmd !== "connect") return err("unknown command");
+    if (cmd !== "connect") return err('Unknown command. Run "jaryo --help" to see available commands.');
     const target = args._[1];
-    if (!target) return err("missing target");
-    if (!args.manifest) return err("missing manifest");
-    if (Object.hasOwn(args, "kind") && args.kind === undefined) return err("missing kind");
-    if (Object.hasOwn(args, "out") && args.out === undefined) return err("missing output path");
+    if (!target) return err("Missing target path. Provide a file or directory after `connect`.");
+    if (!args.manifest) return err('Missing manifest path. Pass it with "--manifest <path>".');
+    if (Object.hasOwn(args, "kind") && args.kind === undefined) return err('Missing kind value. Use "nisi" or "record" after "--kind".');
+    if (Object.hasOwn(args, "out") && args.out === undefined) return err('Missing output path after "--out".');
     let kind = args.kind;
     let statTarget = null;
-    try { statTarget = fs.statSync(target); } catch { return err("missing target"); }
+    try { statTarget = fs.statSync(target); } catch { return err("Target path could not be read. Check that it exists and that you can access it."); }
     if (!kind) kind = statTarget.isDirectory() ? "record" : "nisi";
     const { view, inputPaths } = connectWithInputs({ kind, manifestPath: args.manifest, target });
     if (args.json) {
@@ -76,20 +76,20 @@ export function main(argv) {
       try { existing = fs.lstatSync(out); } catch { existing = null; }
       if (existing && !args.force) return err("output exists (use --force)");
       let outReal;
-      try { outReal = existing ? fs.realpathSync(out) : path.join(fs.realpathSync(path.dirname(out)), path.basename(out)); } catch { return err("output path cannot be resolved"); }
+      try { outReal = existing ? fs.realpathSync(out) : path.join(fs.realpathSync(path.dirname(out)), path.basename(out)); } catch { return err("Output path cannot be resolved. Check that its parent directory exists."); }
       if (existing) {
         const outStat = fs.statSync(outReal, { bigint: true });
-        if (!outStat.isFile()) return err("output is not a regular file");
+        if (!outStat.isFile()) return err("Output path is not a regular file. Choose a file path or remove the existing link.");
         const sameFile = (a, b) => a.dev === b.dev && (a.ino === 0n || b.ino === 0n || a.ino === b.ino);
         const protectedFiles = [manifestReal, targetReal, ...inputPaths.map(p => fs.realpathSync(p))]
           .map(p => fs.statSync(p, { bigint: true }));
-        if (protectedFiles.some(source => sameFile(outStat, source))) return err("refusing to overwrite an input file");
+        if (protectedFiles.some(source => sameFile(outStat, source))) return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
       }
-      if (outReal === manifestReal || outReal === targetReal) return err("refusing to overwrite an input file");
+      if (outReal === manifestReal || outReal === targetReal) return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
       // Never write into the pipeline's own folder: the target directory, or the folder holding a target file.
       const home = statTarget.isDirectory() ? targetReal : path.dirname(targetReal);
       const rel = path.relative(home, outReal);
-      if (!rel.startsWith("..") && !path.isAbsolute(rel)) return err("refusing to write inside the target's folder");
+      if (!rel.startsWith("..") && !path.isAbsolute(rel)) return err("Output path is inside the target folder. Choose a path outside that folder.");
       // Without --force, O_EXCL: fail rather than follow or replace anything created since the check.
       fs.writeFileSync(existing ? outReal : out, renderViewPage(view), { flag: existing ? "w" : "wx" });
       return 0;

@@ -1,6 +1,5 @@
-// The adapter layer between front ends (today adaptor/jaryo-cli.mjs; later, if wanted, an MCP or MCP-Apps host)
-// and the read-only adaptors. A front end calls connect() and renders the view; it never reads a pipeline itself.
-// This file only reads files.
+// Front ends call connect() and render its view. This module reads pipeline
+// inputs through the read-only adaptors.
 import fs from "node:fs";
 import { readJournalFile, buildJournalView } from "./nisi-journal-adaptor.mjs";
 import { loadRecord } from "./jaryo-adaptor.mjs";
@@ -24,10 +23,10 @@ export const SOURCES = Object.freeze({
 });
 
 export function connectWithInputs({ kind, manifestPath, target, now = Date.now() }) {
-  if (!manifestPath) throw new Error("missing manifest");
-  if (!target) throw new Error("missing target");
+  if (!manifestPath) throw new Error('Missing manifest path. Pass it with "--manifest <path>".');
+  if (!target) throw new Error("Missing target path. Provide a file or directory.");
   const src = Object.getOwnPropertyDescriptor(SOURCES, kind)?.value;
-  if (!src) throw new Error(`unknown kind: ${kind}`);
+  if (!src) throw new Error(`Unknown source kind: ${kind}. Use "nisi" or "record".`);
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   const loaded = src.loadWithInputs(manifest, target, now);
   return { ...loaded, inputPaths: [manifestPath, ...loaded.inputPaths] };

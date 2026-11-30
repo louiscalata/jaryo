@@ -34,7 +34,7 @@ ok(r.stdout.includes("OK       fixed-run"), "summary has fixed-run");
 ok(r.stdout.includes("UNKNOWN  tests"), "summary has tests unknown");
 ok(r.stdout.includes("unauthenticated"), "summary mentions unauthenticated");
 
-for (const [option, error] of [["--kind", "missing kind"], ["--out", "missing output path"]]) {
+for (const [option, error] of [["--kind", 'Missing kind value. Use "nisi" or "record" after "--kind".'], ["--out", 'Missing output path after "--out".']]) {
   for (const flags of [[], ["--json"]]) {
     const result = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, ...flags, option], { encoding: "utf8" });
     ok(result.status === 2 && result.stdout === "" && result.stderr === `${error}\n`,
@@ -109,9 +109,15 @@ ok(JSON.stringify(JSON.parse(r.stdout).steps) === JSON.stringify(expected.steps)
 r = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, "--kind", "nope"], { encoding: "utf8" });
 ok(r.status === 2 && !/^\s*at /m.test(r.stderr), "unknown kind no stack");
 r = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", path.join(tmp, "missing-manifest.json"), "--kind", "toString"], { encoding: "utf8" });
-ok(r.status === 2 && r.stdout === "" && r.stderr === "unknown kind: toString\n", "an unregistered inherited kind is refused before reading the manifest");
+ok(r.status === 2 && r.stdout === "" && r.stderr === 'Unknown source kind: toString. Use "nisi" or "record".\n', "an unregistered inherited kind lists accepted values before reading the manifest");
 r = spawnSync(process.execPath, [cli, "connect", journal], { encoding: "utf8" });
-ok(r.status === 2, "missing manifest exits 2");
+ok(r.status === 2 && r.stderr === 'Missing manifest path. Pass it with "--manifest <path>".\n', "missing manifest explains how to supply it");
+r = spawnSync(process.execPath, [cli, "connect"], { encoding: "utf8" });
+ok(r.status === 2 && r.stderr === "Missing target path. Provide a file or directory after `connect`.\n", "missing target explains what to provide");
+r = spawnSync(process.execPath, [cli, "other"], { encoding: "utf8" });
+ok(r.status === 2 && r.stderr === 'Unknown command. Run "jaryo --help" to see available commands.\n', "unknown command points to help");
+r = spawnSync(process.execPath, [cli, "connect", path.join(tmp, "missing-target"), "--manifest", manifest], { encoding: "utf8" });
+ok(r.status === 2 && r.stderr === "Target path could not be read. Check that it exists and that you can access it.\n", "unreadable target explains what to check");
 
 r = spawnSync(process.execPath, [cli, "sources"], { encoding: "utf8" });
 ok(r.stdout.includes("nisi") && r.stdout.includes("record"), "sources lists kinds");
@@ -166,7 +172,7 @@ ok(fs.readFileSync(outHtml, "utf8") === renderViewPage(view), "renderViewPage ma
   const result = spawnSync(process.execPath,
     [cli, "connect", protectedRuns, "--manifest", recordManifest, "--kind", "record", "--out", output, "--force"],
     { encoding: "utf8" });
-  ok(result.status === 2 && result.stderr.includes("refusing to overwrite an input file") &&
+  ok(result.status === 2 && result.stderr.includes("Cannot overwrite the manifest or an input file. Choose a separate output path.") &&
     fs.readFileSync(source).equals(bytes) && fs.readFileSync(output).equals(bytes),
     "a hard link to the selected record-directory JSONL input is refused and both paths stay unchanged");
 }
