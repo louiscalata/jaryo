@@ -1,4 +1,4 @@
-/* Jaryo Adaptive Design Lab — interactive companion (local demo only) */
+/* Jaryo Adaptive Design Lab: interactive companion (local demo only) */
 (function () {
   "use strict";
 
@@ -92,7 +92,7 @@
     "pending-catalog": { value: "pending-catalog", words: browserStorageWords, className: "banner warn" },
     valid: { value: "valid", words: browserStorageWords, className: "banner warn" },
     partial: { value: "partial", words: browserStorageWords, className: "banner warn" },
-    malformed: { value: "malformed", words: "Stored selections were not an object map and were not applied. Raw bytes retained — use Download recovery raw.", className: "banner err" },
+    malformed: { value: "malformed", words: "Stored selections were not an object map and were not applied. Raw bytes retained. Use Download recovery raw.", className: "banner err" },
     unavailable: { value: "unavailable", words: "Could not save selections (kept in memory only): ", className: "banner err" },
     "catalog-mismatch": { value: "catalog-mismatch", words: "Catalog version in envelope differs from this lab. Valid entries kept; confirm before treating as authoritative.", className: "banner warn" },
   });
@@ -139,8 +139,8 @@
       if (event === "normalized") words = "Catalog version in stored/imported envelope differs from this lab (" + envelopeCatalogVersion + " ≠ " + DATA.version + "). Valid entries kept; confirm before treating as authoritative.";
       else if (storageMsg.includes("catalogVersion")) words = storageMsg;
     }
-    if (detail.source === "json") words = "Stored selections were malformed and were not applied. Raw bytes retained — use Download recovery raw.";
-    if (detail.source === "load-error") words = "Storage unavailable or blocked — choices will not persist: " + detail.error;
+    if (detail.source === "json") words = "Stored selections were malformed and were not applied. Raw bytes retained. Use Download recovery raw.";
+    if (detail.source === "load-error") words = "Storage unavailable or blocked. Choices will not persist: " + detail.error;
     if (detail.source === "save-error") words += detail.error;
     if (detail.source === "foreign-warn") words = "Another tab wrote selections this tab could not read. They were not applied. A save here would overwrite that tab.";
     if (detail.source === "foreign-clear") words = "Another tab cleared saved selections. This tab dropped them so a later save does not write them back.";
@@ -530,7 +530,7 @@
       <text x="100" y="100" font-size="10" font-family="monospace">[+2 optional]</text>
     `),
     "F13.02": () => `<div class="ascii motion-demo">event tick: =&gt;====  (only on real events)</div><div class="motion-note small">Reduced motion: tick shown static.</div>`,
-    "F13.03": () => `<div class="ascii">A ¦ B   hard cut — no easing</div>`,
+    "F13.03": () => `<div class="ascii">A ¦ B   hard cut. No easing</div>`,
     "F13.07": () => `<div class="motion-note small">Reduced motion: dash trace shown static.</div>` + svgWrap(`
       <rect x="20" y="50" width="50" height="28" fill="#fff" stroke="#000" stroke-width="2"/><text x="34" y="69" font-size="11" font-family="monospace">[A]</text>
       <rect x="100" y="50" width="50" height="28" fill="#fff" stroke="#000" stroke-width="2"/><text x="114" y="69" font-size="11" font-family="monospace">[B]</text>
@@ -538,7 +538,7 @@
       <path class="dash" d="M70 64 H100 M150 64 H180" stroke="#000" stroke-width="3" fill="none"/>
       <text x="70" y="110" font-size="10" font-family="monospace">^^^^ traced once</text>
     `, 280, 140),
-    "F13.08": () => `<div class="ascii">|&lt;  [==#----]  &gt;|\nevent 14/40 11:02\n(recorded — not simulated)</div>`,
+    "F13.08": () => `<div class="ascii">|&lt;  [==#----]  &gt;|\nevent 14/40 11:02\n(recorded, not simulated)</div>`,
     "F13.10": () => `<div class="ascii">MAP\n[load] → cut\np1 / etl / load</div>`,
     "F14.01": () => `<div class="ascii">1 fetch\n2 parse  ← fetch\n  ├ validate 1/2\n  └ enrich   0/2\n3 publish</div>`,
     "F14.02": () => svgWrap(`
@@ -614,7 +614,7 @@
       `<div class="token"><div class="sw" style="background:${esc(t[k])}"></div>${esc(k)}<br>${esc(t[k])}</div>`
     ).join("");
     const note = opt.id === "F17.01"
-      ? `<div class="example-tag">EXAMPLE ONLY — not a chosen default</div>`
+      ? `<div class="example-tag">EXAMPLE ONLY: not a chosen default</div>`
       : "";
     const surf = t.surface || t.bg || "#fff";
     const okBg = t.status_ok || "#ccc", runBg = t.status_run || "#ccc", blkBg = t.status_blocked_bg || t.status_blocked || "#eee";
@@ -705,7 +705,7 @@
   function renderCompare() {
     const fam = familyById(activeFamily);
     if (!fam) return;
-    $("#section-title").textContent = `${fam.id} — ${fam.title}`;
+    $("#section-title").textContent = `${fam.id}: ${fam.title}`;
     $("#section-meta").textContent = `Curated ${fam.curated_count || fam.options.length} of ${fam.catalog_size || fam.options.length} catalog options · stable IDs preserved`;
     $("#contexts").innerHTML = fam.screen_contexts.map((c) => `<span class="chip">${esc(c)}</span>`).join("");
     const cards = $("#cards");
@@ -1057,7 +1057,7 @@
     syncChoiceUI(famId);
     renderSummary();
     toast(ok
-      ? `Chose ${optId}. Preference only — not production validation.`
+      ? `Chose ${optId}. Preference only. Not production validation.`
       : lastSaveConflict ? `Chose ${optId} on screen only: another tab saved first. Choose it again to save.`
       : `Chose ${optId} in-memory only (storage failed).`);
     const live = $("#choice-live");
@@ -1109,7 +1109,7 @@
       await navigator.clipboard.writeText(text);
       toast("Copied selection JSON.");
     } catch (e) {
-      toast("Clipboard blocked — use Download JSON instead.");
+      toast("Clipboard blocked. Use Download JSON instead.");
     }
   }
 

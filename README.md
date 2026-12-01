@@ -2,7 +2,7 @@
 
 Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents.
 
-The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os) and [Nisi](https://github.com/louiscalata/nisi); choosing an option here does not change those projects.
+The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os), and [Nisi](https://github.com/louiscalata/nisi). Choosing an option here does not change those projects.
 
 Live lab: [louiscalata.github.io/jaryo](https://louiscalata.github.io/jaryo/) · Project page: [fortheloveof.studio/code/jaryo](https://fortheloveof.studio/code/jaryo/)
 

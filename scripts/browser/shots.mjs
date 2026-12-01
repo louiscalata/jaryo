@@ -1,4 +1,4 @@
-// Usage: node shots.mjs <labDir> <outDir> — real screenshots of the running page (http), light+dark × 260/375/1280
+// Usage: node shots.mjs <labDir> <outDir>. Captures the running page over HTTP in light and dark at 260, 375, and 1280px.
 import { chromium } from "playwright";
 import fs from "node:fs"; import path from "node:path"; import { createStaticServer, listenLoopback } from "./static-server.mjs";
 const [labDir, outDir] = process.argv.slice(2);

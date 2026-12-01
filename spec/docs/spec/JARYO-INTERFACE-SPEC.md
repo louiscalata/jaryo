@@ -1,4 +1,4 @@
-# Jaryo interface spec — composed from the 17 design picks
+# Jaryo interface spec: composed from the 17 design picks
 
 Version 0.6, 2026-11-16, drafted by Claude on the Mac. v0.5e (2026-11-07) was revised after 15 Codex review rounds. Rounds 1–4, 6, 7, 10, 11 and 14 returned REVISE and each was fixed; rounds 5, 8, 9, 12, 13 and 15 returned **KEEP** with no findings (rounds 13–15 reviewed only the website fix and the accessibility-structure changes). v0.5 added the five owner decisions (§10), v0.5b the 701–1099px fixes, v0.5c the home-screen safe-area padding, v0.5d the website phone-overflow fix, v0.5e the accessibility-structure fixes. **v0.6, confirmed by the owner on 2026-11-19 ("If it works, yes") after the FAILED step was shown working end to end,** adds a sixth state, FAILED (§2, §5, §10 item 6), and writes down where a state comes from (§6.9), which closes adaptor findings 1 to 3 (`docs/adaptor/ADAPTOR-V0.md`). The Codex review rounds cover v0.5e, not v0.6; both reference screens were updated to v0.6 on 2026-11-19 and show a failed step (Write audit log). `reference/adaptor-view-failed-example.html` is the adaptor's own example and does show one.
 Status: **DESIGN SPEC**. Jaryo is an installable kit; this document is the design spec. It is not a production build, and none of it has been user-tested.
@@ -35,11 +35,11 @@ Selecting a step inverts it and lights up only its declared neighbours. Detail o
 | Naming | **F02.04 Human Label + Technical Subline** | Plain name first, `step_id:` in mono beneath. Applies to steps, pager, neighbour list and inspector title. The subline may truncate, but shows in full on focus and selection, and is part of the step's accessible name |
 | Selection | **F04.01 Step Focus + Neighbours** | Selected = inverted + ▶. Declared inputs/outputs get a full-strength outline plus a "← input" / "output →" word. Others recede to a **hairline frame and a muted title, never opacity**, so every token keeps its measured contrast. The inspector also lists the neighbours, which is how phones see them (catalog: "Neighbours listed under selection") |
 | Detail | **F11.01 Side Inspector** | A right column that is **always reserved** (empty state when nothing is selected), so opening detail never reflows the spine |
-| Walking | **F03.03 Step Pager** | Prev/next in dependency order, by name. At a fork it shows every branch and says "fork: n next steps — choose one" |
+| Walking | **F03.03 Step Pager** | Prev/next in dependency order, by name. At a fork it shows every branch and says "fork: n next steps, choose one" |
 | Data | **F07.01 Mono Ledger Table** | Runs and metrics: right-aligned mono numbers, a rule every row, sticky first column, horizontal scroll inside its own region. A **RUNNING row is inverted** (F17.01). Missing readings say **Not measured**, not Unknown. |
 | State | **F09.01 Word+Glyph State** | `● [OK]` `▶ [RUNNING]` `✕ [BLOCKED]` `✕ [FAILED]` `? [UNKNOWN]` `◆ [REVIEW]`. BLOCKED means the step did not run and something it needs is missing. FAILED means the record says the step ran and failed. They are different words with different next steps, so neither stands in for the other (§5) |
 | Unknowns | **F08.10 Unknown-aware Graph** | Undeclared nodes that a run log implies: 1px dashed frame + hatch strip + `? [UNKNOWN]` + "not declared by adaptor" |
-| Hidden steps | **F12.10 Underground Dash** | Hidden steps become a dashed gap on the spine. The wording states what they do: `[+n optional] steps — off by default` for steps that will not run, and `[+n collapsed] steps — will run` for a folded-up required subflow. Never hides errors or consent: a group holding a blocked, failed, unknown or review step **opens itself and cannot be hidden** (`opened: n inside need attention — cannot hide`) |
+| Hidden steps | **F12.10 Underground Dash** | Hidden steps become a dashed gap on the spine. The wording states what they do: `[+n optional] steps, off by default` for steps that will not run, and `[+n collapsed] steps, will run` for a folded-up required subflow. Never hides errors or consent: a group holding a blocked, failed, unknown or review step **opens itself and cannot be hidden** (`opened: n inside need attention; cannot hide`) |
 | Activity | **F13.02 Event Tick** | One glyph advances per **real** event. The bar **resets at each run**, fills to 8 glyphs, and prints the exact count for this run (`n this run`), which is also announced. No decorative or looping motion |
 | Empty | **F10.01 Honest Empty** | Says why it is empty, then gives one next step |
 | Commands | **F16.01 Command Palette** | ⌘K/Ctrl-K **and** a visible button (⌘ More on phones). Combobox semantics; the result count is announced. Undeclared actions are listed as `(n/a)` with the adaptor's reason. **Full sheet on ≤700px** |
@@ -84,7 +84,7 @@ Four picks plus the focus ring all use dashes. Each meaning gets its own stroke 
 | **Focus** | 3px dashed, `focus_ring` color, **offset 3px outside** | — (keyboard position) |
 | **Unknown** (F08.10) | 1px dashed box + 12px hatch strip on the left edge (never behind text) | `? [UNKNOWN]` + "not declared by adaptor" |
 | **Unavailable action** | 2px dashed button border, muted text | reason, e.g. `n/a: adaptor does not declare pause` |
-| **Optional / collapsed** (F12.10) | a dashed **gap on the spine line** (a line, never a box) + dashed-top button | `[+n optional] steps — off by default` |
+| **Optional / collapsed** (F12.10) | a dashed **gap on the spine line** (a line, never a box) + dashed-top button | `[+n optional] steps, off by default` |
 | **Blocked** | **filled panel** (`status_blocked_bg`) + **left hatch strip** + 6px double left rule + chip; the strip and rule survive selection (drawn in `sel-blocked`) | `✕ [BLOCKED]` + reason line |
 | **Failed** | an **unfilled** row (surface ground) with a **6px solid left rule** in `status_blocked`; no hatch, no double rule; the chip is an outline, not a fill. Selected: the rule is drawn in `sel-blocked`, like BLOCKED's | `✕ [FAILED]` + reason line |
 | **Review gate** | 2px solid hard border | `◆ [REVIEW]` |
@@ -93,7 +93,7 @@ FAILED adds no color. It reuses `status_blocked` and `sel-blocked`, so §4 has n
 
 ## 6. Interaction rules
 1. **Capabilities are declared, never assumed.**
-   - The header lists what the adaptor declares, e.g. "declares: run · logs · retry — no pause".
+   - The header lists what the adaptor declares, e.g. "declares: run · logs · retry, no pause".
    - The palette, buttons and empty states only offer declared actions. Others appear as `(n/a)` with the reason.
 2. **Consequential actions pass a review gate.** Run, deploy, delete and overwrite each open a `◆ [REVIEW]` dialog:
    - It gives an honest summary, e.g. "6 steps will run. 1 blocked (Load to warehouse); 1 undiscovered step."

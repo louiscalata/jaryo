@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jaryo Install Hero</title>
 <style>
-/* F15.01 Install Line Hero — one install command AND a primary GUI connect path; copy with aria-live.
+/* F15.01 Install Line Hero: one install command AND a primary GUI connect path; copy with aria-live.
    Copper Workshop tokens (F17.01). SAMPLE: the command is real (the read-only CLI, run from a clone); the connect button, links and results shown are samples. */
 :root {
   --bg:#0B1012; --surface:#141A1C; --text:#F4F1EA; --muted:#9AA3A8; --border:#5A676C;
@@ -60,7 +60,7 @@ h1 { font-family: var(--mono); font-size: clamp(30px, 6vw, 52px); line-height: 1
 </style>
 </head>
 <body>
-<div class="sample" role="note">SAMPLE — website reference for F15.01. The command is real; the connect button, links and results shown are samples.</div>
+<div class="sample" role="note">SAMPLE: website reference for F15.01. The command is real; the connect button, links and results shown are samples.</div>
 <nav aria-label="Site">
   <span class="mark">JARYO</span>
   <div class="links"><a href="#how">How it works</a><a href="#adaptors">What you get</a></div>
@@ -69,7 +69,7 @@ h1 { font-family: var(--mono); font-size: clamp(30px, 6vw, 52px); line-height: 1
 </nav>
 <main>
   <h1>Your pipeline,<br>visual.</h1>
-  <p class="lede">Jaryo reads what your existing pipeline already exposes — steps, inputs, runs, logs — and gives it a graphical interface. It shows only what your backend declares, and asks before anything consequential.</p>
+  <p class="lede">Jaryo reads what your existing pipeline exposes, including steps, inputs, runs, and logs, and gives it a graphical interface. It shows only what your backend declares, and asks before anything consequential.</p>
 
   <div class="paths">
     <section class="path" aria-labelledby="cli-h">
@@ -89,7 +89,7 @@ h1 { font-family: var(--mono); font-size: clamp(30px, 6vw, 52px); line-height: 1
   </div>
 
   <section class="result" id="adaptors" aria-labelledby="res-h">
-    <h2 id="res-h" style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin:0 0 12px">What you get — SAMPLE</h2>
+    <h2 id="res-h" style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin:0 0 12px">What you get: SAMPLE</h2>
     <div class="row">
       <div><span class="lbl">Before: the log</span><pre>$ run orders_nightly
 fetch_orders   ok   1.9s
@@ -120,7 +120,7 @@ load_wh        ERR  no credential</pre></div>
   document.getElementById("copy").addEventListener("click", async () => {
     const text = document.getElementById("cmd").textContent;
     try { await navigator.clipboard.writeText(text); copied.textContent = "Copied: " + text; }
-    catch (_) { copied.textContent = "Copy blocked by the browser — select the command and copy it by hand."; }
+    catch (_) { copied.textContent = "Copy blocked by the browser. Select the command and copy it by hand."; }
   });
   document.getElementById("connect").addEventListener("click", e => { e.preventDefault(); copied.textContent = ""; alert("SAMPLE: the connect UI is not part of this reference."); });
   document.getElementById("skin").addEventListener("click", e => { const on = document.documentElement.dataset.skin !== "mono"; document.documentElement.dataset.skin = on ? "mono" : ""; e.currentTarget.setAttribute("aria-pressed", String(on)); });
