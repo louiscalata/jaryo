@@ -70,6 +70,23 @@ const expected = buildView(JSON.parse(fs.readFileSync(recordManifest, "utf8")), 
 ok(JSON.stringify(JSON.parse(r.stdout).steps) === JSON.stringify(expected.steps), "record states match adaptor");
 
 {
+  const runs = path.join(tmp, "invalid-utf8-runs"), manifestPath = path.join(tmp, "invalid-utf8-manifest.json");
+  fs.mkdirSync(runs);
+  fs.writeFileSync(manifestPath, JSON.stringify({ id: "utf8", name: "UTF-8", steps: [{ id: "a" }] }));
+  const bytes = Buffer.concat([
+    Buffer.from('{"event":"run-start","run":1,"ts":"2026-11-07T20:00:00.000Z"}\n{"step":"a","status":"ok","exit":0,"tail":["before '),
+    Buffer.from([0xff]),
+    Buffer.from(' after"]}\n'),
+  ]);
+  fs.writeFileSync(path.join(runs, "run-0001.jsonl"), bytes);
+  r = spawnSync(process.execPath, [cli, "connect", runs, "--manifest", manifestPath, "--kind", "record", "--json"], { encoding: "utf8" });
+  let invalidView = null; try { invalidView = JSON.parse(r.stdout); } catch {}
+  ok(r.status === 0 && invalidView?.steps[0]?.state === "UNKNOWN" && invalidView.run === null
+    && invalidView.warnings.some(message => /not valid UTF-8/.test(message)),
+  "record CLI refuses malformed UTF-8 instead of trusting replacement-decoded evidence");
+}
+
+{
   const runs = path.join(tmp, "numbered runs");
   fs.mkdirSync(runs);
   const folder = path.join(runs, "run-3.jsonl");

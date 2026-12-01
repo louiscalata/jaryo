@@ -224,6 +224,29 @@ const real = await import(pathToFileURL(adaptorPath));
 let failed = 0, count = 0;
 for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAIL", r.name); if (!r.pass) failed++; }
 
+// A journal read failure must not be mislabeled as malformed UTF-8.
+{
+  const runs = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-record-read-error-"));
+  const recordPath = path.join(runs, "run-0001.jsonl");
+  fs.writeFileSync(recordPath, "{}\n");
+  const readFileSync = fs.readFileSync;
+  let caught = null;
+  try {
+    fs.readFileSync = function (file, ...args) {
+      if (String(file) === recordPath) throw Object.assign(new Error("injected journal read failure"), { code: "EIO" });
+      return readFileSync.call(this, file, ...args);
+    };
+    try { real.loadRecord(M, runs, T0); } catch (error) { caught = error; }
+  } finally {
+    fs.readFileSync = readFileSync;
+    fs.rmSync(runs, { recursive: true, force: true });
+  }
+  count++;
+  const propagated = caught?.code === "EIO";
+  console.log(propagated ? "PASS" : "FAIL", "runner adaptor: journal I/O failures are not relabeled as invalid UTF-8");
+  if (!propagated) failed++;
+}
+
 
 {
   const runs = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-numbered-runs-"));
