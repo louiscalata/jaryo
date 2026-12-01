@@ -15,6 +15,38 @@ export function suite({ buildView, readRecord }) {
   };
   const view = text => buildView(manifest, text, NOW);
   const tailView = tail => { const lastRun = view(lines(start, { ...result, tail })).steps[0].lastRun; assert.ok(lastRun, "current result retains its output record"); return lastRun.tail; };
+  test("record timestamps require an explicit zone and valid calendar fields", () => {
+    const dstNow = Date.parse("2026-11-01T08:30:00Z");
+    const local = "2026-11-01T01:30:00"; // repeated hour at the Los Angeles DST fall-back
+    const record = lines({ event: "run-start", run: 1, ts: local }, { step: "a", event: "step-start", run: 1, ts: local });
+    const savedTZ = process.env.TZ;
+    let utc, pacific;
+    try {
+      process.env.TZ = "UTC"; utc = buildView(manifest, record, dstNow);
+      process.env.TZ = "America/Los_Angeles"; pacific = buildView(manifest, record, dstNow);
+    } finally {
+      if (savedTZ === undefined) delete process.env.TZ;
+      else process.env.TZ = savedTZ;
+    }
+    for (const view of [utc, pacific]) {
+      assert.equal(view.steps[0].state, "UNKNOWN");
+      assert.equal(view.lastEventAt, null);
+      assert.equal(view.run.startedAt, null);
+    }
+    for (const invalid of ["Nov 1, 2026 01:30:00", "2026-02-30T12:00:00Z", "2026-11-01T24:00:00Z", "2026-11-01T12:00:60Z"]) {
+      const bad = lines({ event: "run-start", run: 1, ts: invalid }, { step: "a", event: "step-start", run: 1, ts: invalid });
+      const view = buildView(manifest, bad, dstNow);
+      assert.equal(view.steps[0].state, "UNKNOWN", invalid);
+      assert.equal(view.lastEventAt, null, invalid);
+      assert.equal(view.run.startedAt, null, invalid);
+    }
+  });
+  test("writer-format fractional-second timestamps retain event time", () => {
+    const ts = "2026-11-07T12:00:00.000Z";
+    const view = buildView(manifest, lines({ event: "run-start", run: 1, ts }, { step: "a", event: "step-start", run: 1, ts }), NOW);
+    assert.equal(view.run.startedAt, ts);
+    assert.equal(view.lastEventAt, ts);
+  });
   for (const bad of ['{"event":"step-start","step":"a"', "{broken", "[]", "null", "7", '"text"']) {
     test(`corrupt suffix invalidates earlier result: ${bad}`, () => {
       const v = view(lines(start, result) + "\n" + bad);
