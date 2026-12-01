@@ -481,6 +481,57 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   ck("runner: uses its default manifest and runs directory from a path with a space", sr.status === 0 && /run 1: one=ok/.test(sr.stdout) && fs.existsSync(srFile) && fs.readFileSync(srFile, "utf8").includes("\"run-end\""));
 }
 
+// Runner time and journal failures must not make reported durations negative or orphan a child.
+{
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-runner-edge-"));
+  const runner = path.join(root, "pipeline/run.mjs");
+  const manifest = path.join(tmp, "manifest.json"), runs = path.join(tmp, "runs");
+  const clockPreload = path.join(tmp, "clock.cjs");
+  fs.writeFileSync(manifest, JSON.stringify({ id: "clock", steps: [
+    { id: "quick", needs: [], cmd: [process.execPath, "-e", "process.stdout.write('ok')"] },
+  ] }));
+  fs.writeFileSync(clockPreload, "let calls = 0; Date.now = () => [2000, 1000][Math.min(calls++, 1)];\n");
+  const env = { ...process.env, NODE_OPTIONS: "" };
+  const clockRun = spawnSync(process.execPath, ["--require", clockPreload, runner, "--manifest", manifest, "--runs-dir", runs, "--cwd", tmp],
+    { encoding: "utf8", timeout: 10000, env });
+  let result = null;
+  try { result = fs.readFileSync(path.join(runs, "run-0001.jsonl"), "utf8").trim().split("\n").map(JSON.parse).find(row => row.step === "quick" && row.status); } catch {}
+  count++;
+  const monotonic = clockRun.status === 0 && result && Number.isInteger(result.ms) && result.ms >= 0;
+  console.log(monotonic ? "PASS" : "FAIL", "runner: a backward wall-clock jump does not report negative elapsed time");
+  if (!monotonic) failed++;
+
+  if (process.platform === "win32") {
+    console.log("SKIP runner: ENOSPC cleanup process-group assertion is POSIX-only");
+  } else {
+    const pidFile = path.join(tmp, "child.pid"), diskRuns = path.join(tmp, "disk-runs");
+    const diskManifest = path.join(tmp, "disk-manifest.json"), diskPreload = path.join(tmp, "disk-full.cjs");
+    const childCode = `process.on('SIGTERM', () => {}); require('node:fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000)`;
+    fs.writeFileSync(diskManifest, JSON.stringify({ id: "disk", declares: { heartbeat: { intervalMs: 100, staleAfterMs: 1000 } }, steps: [
+      { id: "long", needs: [], cmd: [process.execPath, "-e", childCode] },
+    ] }));
+    fs.writeFileSync(diskPreload, `const fs = require('node:fs'); const cp = require('node:child_process'); const open = fs.openSync, write = fs.writeSync, sync = cp.spawnSync; let log = null, n = 0;
+fs.openSync = function(file, flags, ...args) { const fd = open.call(this, file, flags, ...args); if (String(file).endsWith('.jsonl')) log = fd; return fd; };
+fs.writeSync = function(fd, data, ...args) { if (fd === log && ++n === 3) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }); return write.call(this, fd, data, ...args); };
+cp.spawnSync = function(file, ...args) { if (file === '/bin/ps') return { error: Object.assign(new Error('ps unavailable'), { code: 'ENOENT' }), status: null, stdout: '', stderr: '' }; return sync.call(this, file, ...args); };
+`);
+    const diskRun = spawnSync(process.execPath, ["--require", diskPreload, runner, "--manifest", diskManifest, "--runs-dir", diskRuns, "--cwd", tmp],
+      { encoding: "utf8", timeout: 5000, stdio: "ignore", env });
+    let pid = null, alive = false;
+    try {
+      pid = Number(fs.readFileSync(pidFile, "utf8"));
+      const status = spawnSync("/bin/ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" }).stdout.trim();
+      alive = !!status && !status.startsWith("Z");
+    } catch {}
+    if (alive) { try { process.kill(pid, "SIGKILL"); } catch {} }
+    count++;
+    const stopped = diskRun.status === 1 && !diskRun.error && Number.isSafeInteger(pid) && pid > 1 && fs.existsSync(pidFile) && !alive;
+    console.log(stopped ? "PASS" : "FAIL", "runner: ENOSPC stops a SIGTERM-ignoring child even when process inspection is unavailable");
+    if (!stopped) failed++;
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 // Mutation checks: each broken adaptor must be caught by at least one test.
 const src = fs.readFileSync(adaptorPath, "utf8");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-mut-"));

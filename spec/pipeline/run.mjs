@@ -5,6 +5,7 @@
 // while a step runs, so a reader can tell a long step from a dead runner.
 // usage: node pipeline/run.mjs [--manifest <file>] [--runs-dir <dir>] [--cwd <dir>]
 import fs from "node:fs"; import path from "node:path"; import { spawn, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
+import { performance } from "node:perf_hooks";
 import { redactText } from "../adaptor/redact.mjs";
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : d; };
@@ -25,8 +26,18 @@ for (let tries = 0; tries < 20; tries++) {
 }
 if (fd === undefined) { console.error("could not create a run file"); process.exit(1); }
 // Every reason is redacted as it is written; step output is redacted whole before its tail is selected (below).
-const emit = o => fs.writeSync(fd, JSON.stringify({ run: n, ts: new Date().toISOString(), ...o,
-  ...(typeof o.reason === "string" ? { reason: redactText(o.reason) } : {}) }) + "\n");
+let journalWriteError = null;
+const emit = o => {
+  if (journalWriteError) return false;
+  try {
+    fs.writeSync(fd, JSON.stringify({ run: n, ts: new Date().toISOString(), ...o,
+      ...(typeof o.reason === "string" ? { reason: redactText(o.reason) } : {}) }) + "\n");
+    return true;
+  } catch (error) {
+    journalWriteError = error;
+    return false;
+  }
+};
 const scrub = s => String(s).split(cwd).join("<cwd>")
   .split(process.env.HOME || "\u0000").join("~").split(process.env.USERPROFILE || "\u0000").join("~");
 
@@ -62,7 +73,12 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     if (process.platform === "win32") return child.exitCode === null && child.signalCode === null;
     try {
       const ps = spawnSync("/bin/ps", ["-eo", "pgid=,stat="], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
-      if (ps.error || ps.status !== 0) return true;
+      if (ps.error || ps.status !== 0) {
+        // `ps` is not guaranteed in minimal POSIX environments. Signal 0 checks
+        // whether the process group still exists without requiring that utility.
+        try { process.kill(-child.pid, 0); return true; }
+        catch (error) { return error.code !== "ESRCH"; }
+      }
       return ps.stdout.split(/\r?\n/u).some(line => {
         const [pgid, state] = line.trim().split(/\s+/u);
         return pgid === String(child.pid) && state && !state.startsWith("Z");
@@ -87,14 +103,15 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     killTimer = setTimeout(() => {
       killTimer = null;
       const waitForGroupExit = () => {
-        if (groupHasLiveMembers()) {
+        const live = groupHasLiveMembers();
+        if (live) {
           killTimer = setTimeout(waitForGroupExit, 25);
           return;
         }
         killTimer = null;
         finish();
       };
-      if (groupHasLiveMembers()) signalChild("SIGKILL");
+      signalChild("SIGKILL");
       waitForGroupExit();
     }, 500);
   };
@@ -125,7 +142,7 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
   });
 });
 
-emit({ event: "run-start", pipeline: manifest.id });
+if (!emit({ event: "run-start", pipeline: manifest.id })) process.exitCode = 1;
 const onRunnerSignal = signal => {
   if (interrupted) return;
   interrupted = signal;
@@ -138,6 +155,7 @@ process.on("SIGINT", onInt);
 process.on("SIGTERM", onTerm);
 const status = new Map();
 for (const s of manifest.steps) {
+  if (journalWriteError) break;
   if (interrupted) {
     status.set(s.id, "blocked");
     emit({ step: s.id, status: "blocked", reason: `runner interrupted by ${interrupted}` });
@@ -145,20 +163,28 @@ for (const s of manifest.steps) {
   }
   const unmet = s.needs.find(d => status.get(d) !== "ok");
   const missingEnv = (s.requiresEnv || []).find(v => !process.env[v]);
-  if (unmet) { status.set(s.id, "blocked"); emit({ step: s.id, status: "blocked", reason: `needs ${unmet} (${status.get(unmet)})` }); continue; }
-  if (missingEnv) { status.set(s.id, "blocked"); emit({ step: s.id, status: "blocked", reason: `needs env ${missingEnv}` }); continue; }
-  if (s.consequential) { status.set(s.id, "review"); emit({ step: s.id, status: "review", reason: s.reason }); continue; }
-  emit({ step: s.id, event: "step-start" });
-  const t0 = Date.now();
-  const r = await runCmd(s.cmd, beatMs ? () => emit({ step: s.id, event: "heartbeat" }) : null);
+  if (unmet) { status.set(s.id, "blocked"); if (!emit({ step: s.id, status: "blocked", reason: `needs ${unmet} (${status.get(unmet)})` })) process.exitCode = 1; continue; }
+  if (missingEnv) { status.set(s.id, "blocked"); if (!emit({ step: s.id, status: "blocked", reason: `needs env ${missingEnv}` })) process.exitCode = 1; continue; }
+  if (s.consequential) { status.set(s.id, "review"); if (!emit({ step: s.id, status: "review", reason: s.reason })) process.exitCode = 1; continue; }
+  if (!emit({ step: s.id, event: "step-start" })) { process.exitCode = 1; break; }
+  const t0 = performance.now();
+  const beat = () => {
+    if (!emit({ step: s.id, event: "heartbeat" })) {
+      process.exitCode = 1;
+      currentSignalHandler?.("SIGTERM");
+    }
+  };
+  const r = await runCmd(s.cmd, beatMs ? beat : null);
   const out = redactText((r.stdout || "") + (r.stderr || "")).split("\n").filter(Boolean).map(scrub);
   const ok = r.status === 0 && !r.error;
   status.set(s.id, ok ? "ok" : "failed");
   const why = r.error ? scrub(r.error.message) : r.signal ? `killed by ${r.signal}` : undefined;
-  emit({ step: s.id, status: ok ? "ok" : "failed", exit: r.status, ms: Date.now() - t0, tail: out.slice(-6), ...(why ? { reason: why } : {}) });
+  if (!emit({ step: s.id, status: ok ? "ok" : "failed", exit: r.status, ms: Math.max(0, Math.round(performance.now() - t0)), tail: out.slice(-6), ...(why ? { reason: why } : {}) })) process.exitCode = 1;
+  if (journalWriteError) break;
 }
-emit({ event: "run-end" });
+if (!journalWriteError && !emit({ event: "run-end" })) process.exitCode = 1;
 fs.closeSync(fd);
 process.removeListener("SIGINT", onInt);
 process.removeListener("SIGTERM", onTerm);
 console.log(`run ${n}: ` + [...status].map(([k, v]) => `${k}=${v}`).join(" ") + `\nrecord: ${path.relative(here, file)}`);
+if (journalWriteError) console.error(`journal write failed (${journalWriteError.code || journalWriteError.name})`);
