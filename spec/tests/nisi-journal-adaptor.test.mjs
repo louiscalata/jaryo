@@ -292,6 +292,27 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   console.log(ok ? "PASS" : "FAIL", "journal CLI: prints the view for the Nisi sample"); if (!ok) failed++;
 }
 
+if (process.platform === "win32") {
+  console.log("SKIP journal CLI: FIFO input rejection test is POSIX-only");
+} else {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-nj-fifo-"));
+  const mf = path.join(tmp, "m.json"), fifo = path.join(tmp, "empty.pipe");
+  fs.writeFileSync(mf, JSON.stringify(SAMPLE_M));
+  const created = spawnSync("mkfifo", [fifo], { encoding: "utf8" });
+  let result = null;
+  if (created.status === 0) {
+    result = spawnSync(process.execPath, [path.join(root, "adaptor/jaryo-cli.mjs"), "connect", fifo,
+      "--manifest", mf, "--kind", "nisi", "--json"], { encoding: "utf8", timeout: 1500 });
+    count++;
+    const rejected = result.status === 2 && !result.error && result.stderr.includes("regular file");
+    console.log(rejected ? "PASS" : "FAIL", "journal CLI: rejects a FIFO promptly instead of blocking in open");
+    if (!rejected) failed++;
+  } else {
+    console.log("SKIP journal CLI FIFO test: mkfifo unavailable" + (created.error ? ` (${created.error.code})` : ` (exit ${created.status})`));
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 // Mutation checks: each broken adaptor must be caught by at least one test.
 const src = fs.readFileSync(adaptorPath, "utf8");
 // Mutants are written to a temporary directory with a copy of jaryo-adaptor.mjs, so their relative import resolves.
