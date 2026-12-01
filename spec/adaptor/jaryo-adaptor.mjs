@@ -269,7 +269,15 @@ export function loadRecord(manifest, target, now) {
   for (let index = records.length - 1; index >= 0; index--) {
     const recordPath = path.join(target, records[index].file);
     if (!fs.statSync(recordPath).isFile()) continue;
-    const text = fs.readFileSync(recordPath, "utf8");
+    const bytes = fs.readFileSync(recordPath);
+    let text;
+    try {
+      text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    } catch {
+      const view = buildView(manifest, "", now);
+      view.warnings.push("record file is not valid UTF-8; no record evidence was read");
+      return { view, inputPaths: [recordPath] };
+    }
     return { view: buildView(manifest, text, now), inputPaths: [recordPath] };
   }
   return { view: buildView(manifest, "", now), inputPaths: [] };
