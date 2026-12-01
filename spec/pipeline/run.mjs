@@ -4,7 +4,7 @@
 // If the manifest declares a heartbeat ({ intervalMs, staleAfterMs }), it writes a heartbeat line every intervalMs
 // while a step runs, so a reader can tell a long step from a dead runner.
 // usage: node pipeline/run.mjs [--manifest <file>] [--runs-dir <dir>] [--cwd <dir>]
-import fs from "node:fs"; import path from "node:path"; import { spawn } from "node:child_process"; import { fileURLToPath } from "node:url";
+import fs from "node:fs"; import path from "node:path"; import { spawn, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 import { redactText } from "../adaptor/redact.mjs";
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 && process.argv[i + 1] ? path.resolve(process.argv[i + 1]) : d; };
@@ -36,41 +36,113 @@ const beatMs = hb && typeof hb === "object" && Number.isInteger(hb.intervalMs) &
   && hb.intervalMs >= 100 && hb.intervalMs <= 600000 && hb.staleAfterMs > hb.intervalMs && hb.staleAfterMs <= 3600000 ? hb.intervalMs : null;
 // Per-stream output cap, as spawnSync's default maxBuffer: over it the step is stopped and fails with ENOBUFS.
 const MAX_BUFFER = 1024 * 1024;
+let interrupted = null;
+let currentSignalHandler = null;
 
 // Run one command; resolves like spawnSync's result (status, signal, error, stdout, stderr).
 const runCmd = (cmd, beat) => new Promise(resolve => {
   const r = { status: null, signal: null, error: undefined, stdout: "", stderr: "" };
   const timer = beat ? setInterval(beat, beatMs) : null;
   let done = false;
+  let childClosed = false;
   let killTimer = null;
-  const finish = () => { if (done) return; done = true; if (timer) clearInterval(timer); if (killTimer) clearTimeout(killTimer); resolve(r); };
   let child;
-  try { child = spawn(cmd[0], cmd.slice(1), { cwd, env: process.env, stdio: ["ignore", "pipe", "pipe"] }); }
-  catch (e) { r.error = e; finish(); return; }
+  const signalChild = signal => {
+    if (!child?.pid) return;
+    try {
+      if (process.platform !== "win32") process.kill(-child.pid, signal);
+      else child.kill(signal);
+    } catch (e) {
+      if (e.code === "ESRCH") return;
+      try { child.kill(signal); } catch {}
+    }
+  };
+  const groupHasLiveMembers = () => {
+    if (!child?.pid) return false;
+    if (process.platform === "win32") return child.exitCode === null && child.signalCode === null;
+    try {
+      const ps = spawnSync("/bin/ps", ["-eo", "pgid=,stat="], { encoding: "utf8", maxBuffer: 4 * 1024 * 1024 });
+      if (ps.error || ps.status !== 0) return true;
+      return ps.stdout.split(/\r?\n/u).some(line => {
+        const [pgid, state] = line.trim().split(/\s+/u);
+        return pgid === String(child.pid) && state && !state.startsWith("Z");
+      });
+    } catch { return true; }
+  };
+  const onSignal = signal => {
+    signalChild(signal);
+    scheduleKill();
+  };
+  const finish = () => {
+    if (done || !childClosed || killTimer) return;
+    done = true;
+    if (timer) clearInterval(timer);
+    if (currentSignalHandler === onSignal) currentSignalHandler = null;
+    resolve(r);
+  };
+  const scheduleKill = () => {
+    if (killTimer) return;
+    // Keep this timer referenced and wait for it even if the direct child closes: a
+    // descendant may have ignored TERM without holding the child's output pipes open.
+    killTimer = setTimeout(() => {
+      killTimer = null;
+      const waitForGroupExit = () => {
+        if (groupHasLiveMembers()) {
+          killTimer = setTimeout(waitForGroupExit, 25);
+          return;
+        }
+        killTimer = null;
+        finish();
+      };
+      if (groupHasLiveMembers()) signalChild("SIGKILL");
+      waitForGroupExit();
+    }, 500);
+  };
+  currentSignalHandler = onSignal;
+  try { child = spawn(cmd[0], cmd.slice(1), { cwd, env: process.env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] }); }
+  catch (e) { r.error = e; childClosed = true; finish(); return; }
   const bufs = { stdout: [], stderr: [] }, sizes = { stdout: 0, stderr: 0 };
   for (const k of ["stdout", "stderr"]) child[k].on("data", d => {
     if (r.error) return;
     sizes[k] += d.length;
     if (sizes[k] > MAX_BUFFER) {
       r.error = Object.assign(new Error(`spawn ${cmd[0]} ENOBUFS`), { code: "ENOBUFS" });
-      child.kill("SIGTERM");
-      killTimer = setTimeout(() => { if (!done) child.kill("SIGKILL"); }, 500);
-      killTimer.unref?.();
+      signalChild("SIGTERM");
+      scheduleKill();
       return;
     }
     bufs[k].push(d);
   });
-  child.on("error", e => { if (!r.error) r.error = e; if (child.exitCode === null && child.pid === undefined) finish(); });
+  child.on("error", e => { if (!r.error) r.error = e; if (child.exitCode === null && child.pid === undefined) { childClosed = true; finish(); } });
   child.on("close", (code, signal) => {
+    childClosed = true;
     r.stdout = Buffer.concat(bufs.stdout).toString("utf8"); r.stderr = Buffer.concat(bufs.stderr).toString("utf8");
-    if (!r.error) { r.status = code; r.signal = signal; }
+    if (!r.error) {
+      if (interrupted) { r.status = null; r.signal = interrupted; }
+      else { r.status = code; r.signal = signal; }
+    }
     finish();
   });
 });
 
 emit({ event: "run-start", pipeline: manifest.id });
+const onRunnerSignal = signal => {
+  if (interrupted) return;
+  interrupted = signal;
+  process.exitCode = signal === "SIGINT" ? 130 : 143;
+  currentSignalHandler?.(signal);
+};
+const onInt = () => onRunnerSignal("SIGINT");
+const onTerm = () => onRunnerSignal("SIGTERM");
+process.on("SIGINT", onInt);
+process.on("SIGTERM", onTerm);
 const status = new Map();
 for (const s of manifest.steps) {
+  if (interrupted) {
+    status.set(s.id, "blocked");
+    emit({ step: s.id, status: "blocked", reason: `runner interrupted by ${interrupted}` });
+    continue;
+  }
   const unmet = s.needs.find(d => status.get(d) !== "ok");
   const missingEnv = (s.requiresEnv || []).find(v => !process.env[v]);
   if (unmet) { status.set(s.id, "blocked"); emit({ step: s.id, status: "blocked", reason: `needs ${unmet} (${status.get(unmet)})` }); continue; }
@@ -87,4 +159,6 @@ for (const s of manifest.steps) {
 }
 emit({ event: "run-end" });
 fs.closeSync(fd);
+process.removeListener("SIGINT", onInt);
+process.removeListener("SIGTERM", onTerm);
 console.log(`run ${n}: ` + [...status].map(([k, v]) => `${k}=${v}`).join(" ") + `\nrecord: ${path.relative(here, file)}`);

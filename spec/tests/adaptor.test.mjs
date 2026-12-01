@@ -1,6 +1,6 @@
 // Tests for adaptor/jaryo-adaptor.mjs and pipeline/run.mjs.
 // The rule under test: no status is ever inferred, only copied from a record (RUNNING being the one named exception).
-import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url"; import { spawnSync } from "node:child_process";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import { fileURLToPath, pathToFileURL } from "node:url"; import { spawn, spawnSync } from "node:child_process";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const adaptorPath = path.join(root, "adaptor/jaryo-adaptor.mjs");
 
@@ -400,6 +400,72 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   ck("runner: USERPROFILE is scrubbed from recorded output", !ktext.includes(fakeProfile) && kres("profile").tail.includes("profile ~"));
   if (process.platform === "win32") console.log("SKIP runner: run file is 0600 in a 0700 directory (POSIX modes are not enforced on win32)");
   else ck("runner: run file is 0600 in a 0700 directory", (fs.statSync(kfile).mode & 0o777) === 0o600 && (fs.statSync(kruns).mode & 0o777) === 0o700);
+
+  // SIGTERM to the runner must stop a stubborn descendant before closing the journal.
+  if (process.platform === "win32") console.log("SKIP runner: POSIX SIGTERM process-group handling is unavailable on win32");
+  else {
+    const termPidFile = path.join(tmp, "term-grandchild.pid"), termManifest = path.join(tmp, "term.json"), termRuns = path.join(tmp, "term-runs");
+    const stubborn = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)";
+    const step = `const fs = require('node:fs'); fs.writeFileSync(${JSON.stringify(termPidFile)}, JSON.stringify({ step: process.pid })); const { spawn } = require('node:child_process'); const child = spawn(process.execPath, ['-e', ${JSON.stringify(stubborn)}], { stdio: 'ignore' }); process.on('SIGTERM', () => process.exit(0)); fs.writeFileSync(${JSON.stringify(termPidFile)}, JSON.stringify({ step: process.pid, grandchild: child.pid })); setInterval(() => {}, 1000);`;
+    const termMan = { id: "term", name: "Term", declares: { actions: ["run"] }, steps: [
+      { id: "waiting", name: "Waiting", needs: [], cmd: [process.execPath, "-e", step] },
+      { id: "after", name: "After", needs: [], cmd: [process.execPath, "-e", "throw new Error('must not run after SIGTERM')"] } ] };
+    fs.writeFileSync(termManifest, JSON.stringify(termMan));
+    const runner = spawn(process.execPath, [path.join(root, "pipeline/run.mjs"), "--manifest", termManifest, "--runs-dir", termRuns, "--cwd", tmp], { stdio: "ignore" });
+    const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+    const waitForPids = async () => {
+      let last = null;
+      for (let i = 0; i < 100; i++) {
+        if (fs.existsSync(termPidFile)) {
+          const observed = JSON.parse(fs.readFileSync(termPidFile, "utf8"));
+          if (observed.grandchild) return observed;
+          last = observed;
+        }
+        await delay(50);
+      }
+      return last;
+    };
+    const pids = await waitForPids();
+    const stoppedAtClose = pid => {
+      if (pid === null || pid === undefined) return false;
+      try { process.kill(pid, 0); } catch { return true; }
+      const check = spawnSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8" });
+      if (check.error) return false;
+      if (check.status === 0) {
+        const states = check.stdout.trim().split(/\s+/u).filter(Boolean);
+        if (states.length) return states.every(state => state.startsWith("Z"));
+      }
+      try { process.kill(pid, 0); return false; } catch { return true; }
+    };
+    let closeResult;
+    const closed = new Promise(resolve => runner.once("close", (code, signal) => {
+      closeResult = { code, signal, stepStopped: stoppedAtClose(pids?.step), grandchildStopped: stoppedAtClose(pids?.grandchild) };
+      resolve();
+    }));
+    const signalSent = runner.kill("SIGTERM");
+    if (!signalSent) {
+      if (pids?.step) { try { process.kill(-pids.step, "SIGKILL"); } catch {} }
+      if (runner.exitCode === null && runner.signalCode === null) runner.kill("SIGKILL");
+    }
+    let timeoutHandle;
+    const timedOut = await Promise.race([closed.then(() => false), new Promise(resolve => { timeoutHandle = setTimeout(() => resolve(true), 5000); })]);
+    clearTimeout(timeoutHandle);
+    if (timedOut) {
+      if (pids?.step) { try { process.kill(-pids.step, "SIGKILL"); } catch {} }
+      if (runner.exitCode === null && runner.signalCode === null) runner.kill("SIGKILL");
+      await Promise.race([closed, delay(1000)]);
+    }
+    const termFile = path.join(termRuns, "run-0001.jsonl");
+    const termText = fs.existsSync(termFile) ? fs.readFileSync(termFile, "utf8") : "";
+    const termRecords = termText.trim().split("\n").filter(Boolean).map(line => JSON.parse(line));
+    const termStep = termRecords.find(r => r.step === "waiting" && r.status);
+    const afterStep = termRecords.find(r => r.step === "after" && r.status);
+    ck("runner: SIGTERM waits for the process group before closing the journal", pids?.grandchild !== undefined && pids?.grandchild !== null && signalSent
+      && !timedOut && closeResult?.stepStopped && closeResult?.grandchildStopped && closeResult?.code === 143
+      && termStep?.status === "failed" && termStep.exit === null && termStep.reason === "killed by SIGTERM"
+      && afterStep?.status === "blocked" && afterStep.reason === "runner interrupted by SIGTERM"
+      && !termRecords.some(r => r.step === "after" && r.event === "step-start") && termRecords.at(-1)?.event === "run-end");
+  }
 
   // Both CLIs from a checkout whose path has a space: the adaptor prints the view, the runner finds its default manifest.
   const sp = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo sp ace-"));
