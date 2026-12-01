@@ -282,9 +282,12 @@ export function buildJournalView(manifest, input, now = Date.now(), { maxBytes =
 // Reads at most maxBytes + 1 bytes from one descriptor, so an over-limit file is refused by buildJournalView
 // without being read whole.
 export function readJournalFile(file, maxBytes = MAX_JOURNAL_BYTES) {
-  const fd = fs.openSync(file, "r");
+  if (!fs.statSync(file).isFile()) throw new Error("journal path must be a regular file");
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0));
   try {
-    const size = fs.fstatSync(fd).size;
+    const opened = fs.fstatSync(fd);
+    if (!opened.isFile()) throw new Error("journal path must be a regular file");
+    const size = opened.size;
     const buf = Buffer.alloc(Math.min(size, maxBytes) + 1);
     let got = 0, n;
     while (got < buf.length && (n = fs.readSync(fd, buf, got, buf.length - got, null)) > 0) got += n;
