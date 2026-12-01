@@ -1,4 +1,4 @@
-# VERIFICATION — 2026-11-09 legacy-uiux + typography-1
+# VERIFICATION: 2026-11-09 legacy-uiux + typography-1
 
 The counts and measurements below are historical records, not a fresh current-head pass. Current native acceptance gates and the audited CI engine identities are tracked in [roadmap.md](roadmap.md#browser-identity-correction).
 

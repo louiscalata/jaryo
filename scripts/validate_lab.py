@@ -49,7 +49,7 @@ if opt_path.exists():
             if oid not in catalog:
                 fail(f"missing catalog source {oid}")
 else:
-    warn("parent options.json absent — standalone lab ZIP; skip full-catalog cross-check")
+    warn("parent options.json absent: standalone lab ZIP; skip full-catalog cross-check")
     for oid in ids85:
         if oid.startswith("F17") and oid not in f17:
             fail(f"missing F17 source {oid}")
@@ -89,7 +89,7 @@ if ext_path.exists():
     if "F18.01" not in emb or "F19.01" not in emb:
         fail("embedded-data.js missing F18/F19")
 else:
-    warn("curated-extended.json absent — lab is original 85 only")
+    warn("curated-extended.json absent: lab is original 85 only")
 
 # Catalog phrase is derived from the extended file, not a hand-typed leftover.
 if ext_path.exists():

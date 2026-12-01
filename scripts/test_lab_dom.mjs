@@ -524,8 +524,8 @@ for (const [name, raw, status, choices, reasons] of [
     assert.deepEqual(c.state().rejects.map((r) => r.reason), reasons);
     if (!reasons.length) assert.equal(c.state().banner, defaultBanner);
     else {
-      const diagnosis = name === "JSON parse failure" ? "Stored selections were malformed and were not applied. Raw bytes retained — use Download recovery raw."
-        : name === "non-object" ? "Stored selections were not an object map and were not applied. Raw bytes retained — use Download recovery raw."
+      const diagnosis = name === "JSON parse failure" ? "Stored selections were malformed and were not applied. Raw bytes retained. Use Download recovery raw."
+        : name === "non-object" ? "Stored selections were not an object map and were not applied. Raw bytes retained. Use Download recovery raw."
         : name === "catalog mismatch" ? `Catalog version in stored/imported envelope differs from this lab (old ≠ ${curated.version}). Valid entries kept; confirm before treating as authoritative.`
         : "Selections save in this browser only (localStorage).";
       const n = c.state().rejects.filter((r) => r.key !== "(root)" && r.key !== "(catalogVersion)").length;
@@ -544,7 +544,7 @@ await persistenceCase("load/normalize empty envelope with old catalog version", 
   assert.equal(c.writes.length, 0, "loading never writes storage");
 });
 await persistenceCase("load storage unavailable", { readFails: true }, (c) => {
-  stateIs(c, "unavailable", { recoveryRaw: null, choices: {}, banner: "Storage unavailable or blocked — choices will not persist: read blocked A saved choice is a preference, not a product change." });
+  stateIs(c, "unavailable", { recoveryRaw: null, choices: {}, banner: "Storage unavailable or blocked. Choices will not persist: read blocked A saved choice is a preference, not a product change." });
 });
 await persistenceCase("pending catalog stays internal if boot fails", { raw: envelope({ F01: "F01.01" }), catalogFails: true }, (c) => {
   assert.equal(c.api.snapshot().status, "pending-catalog");
@@ -849,7 +849,7 @@ await persistenceCase("regression: own Reset then pick saves without a false con
     assert.equal(store.has(storageKey), false, "Reset clears the shared store");
     pickIn(a, "F02.01");
     assert.deepEqual(JSON.parse(store.get(storageKey)).choices, { F02: "F02.01" }, "the first save after an own Reset writes");
-    assert.equal(a.document.getElementById("toast").textContent, "Chose F02.01. Preference only — not production validation.");
+    assert.equal(a.document.getElementById("toast").textContent, "Chose F02.01. Preference only. Not production validation.");
     stateIs(a, "valid", { banner: defaultBanner });
   } finally { a.close(); }
 });
@@ -881,7 +881,7 @@ await persistenceCase("narrow toast: a key that itself chooses leaves the new to
   radio.dispatchEvent(new c.window.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
   const next = c.document.querySelector('#cards input[type="radio"]:checked').value;
   assert.notEqual(next, "F02.01", "ArrowRight moved the choice");
-  assert.equal(c.document.getElementById("toast").textContent, `Chose ${next}. Preference only — not production validation.`);
+  assert.equal(c.document.getElementById("toast").textContent, `Chose ${next}. Preference only. Not production validation.`);
   assert.equal(toastState(c).shown, true);
   assert.equal(toastState(c).open, true);
 });

@@ -1,4 +1,4 @@
-# Typography principles — Typography 1, applied to Jaryo
+# Typography principles: Typography 1 applied to Jaryo
 
 Source: [louiscalata.myportfolio.com/typography-1](https://louiscalata.myportfolio.com/typography-1)
 
