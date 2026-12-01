@@ -12,6 +12,19 @@ export const SKEW_MS = 60000, TAIL_LINES = 6, TAIL_CHARS = 500;
 // Accepted bounds for a declared heartbeat (declares.heartbeat = { intervalMs, staleAfterMs }).
 export const HEARTBEAT_MIN_INTERVAL_MS = 100, HEARTBEAT_MAX_INTERVAL_MS = 600000, HEARTBEAT_MAX_STALE_MS = 3600000;
 const RECOGNISED = { ok: "OK", failed: "FAILED", blocked: "BLOCKED", review: "REVIEW" };
+const RECORD_TIMESTAMP = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function parseRecordTimestamp(value) {
+  if (typeof value !== "string") return NaN;
+  const match = RECORD_TIMESTAMP.exec(value);
+  if (!match) return NaN;
+  const [month, day, hour, minute, second] = match.slice(1, 6).map(Number);
+  const year = Number(value.slice(0, 4));
+  const days = month === 2 ? (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28)
+    : [4, 6, 9, 11].includes(month) ? 30 : 31;
+  if (month < 1 || month > 12 || day < 1 || day > days || hour > 23 || minute > 59 || second > 59) return NaN;
+  return Date.parse(value);
+}
 
 function readHeartbeat(decl, warnings) {
   const hb = decl.heartbeat;
@@ -81,11 +94,14 @@ export function buildView(manifest, recordText, now = Date.now()) {
   const all = rec.events;
 
   let at = -1;
+  let startedStamp = null;
   let runStarts = 0;
   all.forEach((event, index) => {
     if (event.event === "run-start") {
       at = index;
       runStarts++;
+      const parsed = parseRecordTimestamp(event.ts);
+      startedStamp = Number.isFinite(parsed) ? parsed : null;
     }
   });
   if (runStarts > 1) warnings.push(`record holds ${runStarts} runs; only the last is shown`);
@@ -94,16 +110,17 @@ export function buildView(manifest, recordText, now = Date.now()) {
   const byStep = new Map();
   let accepted = 0;
   let ended = null;
+  let endedStamp = null;
   let hasStep = false;
   let lastTs = null;
   for (let index = start; index < all.length; index++) {
     const event = all[index];
     if (started !== null && event.run !== undefined && started.run !== undefined && event.run !== started.run) continue;
     accepted++;
-    if (ended === null && event.event === "run-end") ended = event;
-    if (event.step) hasStep = true;
-    const parsed = typeof event.ts === "string" ? Date.parse(event.ts) : NaN;
+    const parsed = index === at ? (startedStamp ?? NaN) : parseRecordTimestamp(event.ts);
     const stamp = Number.isFinite(parsed) ? parsed : null;
+    if (ended === null && event.event === "run-end") { ended = event; endedStamp = stamp; }
+    if (event.step) hasStep = true;
     if (stamp !== null && (lastTs === null || stamp > lastTs)) lastTs = stamp;
     if (typeof event.step !== "string") continue;
 
@@ -206,7 +223,8 @@ export function buildView(manifest, recordText, now = Date.now()) {
     ? { id: a, available: true, review: REVIEW_ACTIONS.includes(a) }
     : { id: a, available: false, reason: `n/a: manifest does not declare ${a}` });
 
-  const run = started ? { id: started.run ?? null, startedAt: typeof started.ts === "string" ? started.ts : null, endedAt: ended && typeof ended.ts === "string" ? ended.ts : null, state: ended ? "ended" : live ? "running" : "unknown" }
+  const run = started ? { id: started.run ?? null, startedAt: startedStamp !== null ? new Date(startedStamp).toISOString() : null,
+    endedAt: endedStamp !== null ? new Date(endedStamp).toISOString() : null, state: ended ? "ended" : live ? "running" : "unknown" }
     : (hasStep ? { id: null, startedAt: null, endedAt: null, state: "unknown" } : null);
   return {
     schema: "jaryo-view/0", generatedAt: new Date(now).toISOString(), lastEventAt: lastTs !== null ? new Date(lastTs).toISOString() : null,
@@ -251,9 +269,10 @@ export function loadRecord(manifest, target, now) {
   for (let index = records.length - 1; index >= 0; index--) {
     const recordPath = path.join(target, records[index].file);
     if (!fs.statSync(recordPath).isFile()) continue;
+    const bytes = fs.readFileSync(recordPath);
     let text;
     try {
-      text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(fs.readFileSync(recordPath));
+      text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
       const view = buildView(manifest, "", now);
       view.warnings.push("record file is not valid UTF-8; no record evidence was read");
