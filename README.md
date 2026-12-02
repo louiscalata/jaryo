@@ -71,6 +71,7 @@ node scripts/test_ci_runners.mjs
 The DOM check requires jsdom; see [AGENTS.md](AGENTS.md#static-and-dom-checks) for setup and spec checks.
 
 Browser smoke and axe scripts live under `scripts/browser/` and need Playwright. Run browser checks on the hosted Linux runners; Mac checks stay browser-free (see [AGENTS.md](AGENTS.md#ci-and-browser-boundary)).
+The Chromium CI job also runs the smoke checks with the page's Content Security Policy enforced and fails on policy violations or CSP console errors.
 
 ## Tested
 

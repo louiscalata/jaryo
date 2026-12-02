@@ -111,6 +111,22 @@ test("browsers keeps the Firefox and WebKit smoke commands and widths", () => {
 });
 test("browsers has no Windows-only steps left", () => assert.doesNotMatch(browsers.lines.join("\n"), /runner\.os == 'Windows'|shell: powershell/));
 
+test("Chromium CI runs an additional CSP-enforced smoke lane", () => {
+  const body = jobs.get("chromium").lines.join("\n");
+  assert.match(body, /SMOKE_ENFORCE_CSP=1 SMOKE_WIDTHS=1280,375,260 node scripts\/browser\/smoke\.mjs/);
+});
+
+test("CSP-enforced smoke captures violations before navigation and checks the policy", () => {
+  const smoke = fs.readFileSync(path.join(root, "scripts/browser/smoke.mjs"), "utf8");
+  assert.match(smoke, /const enforceCsp = process\.env\.SMOKE_ENFORCE_CSP === "1"/);
+  assert.match(smoke, /bypassCSP: true/);
+  assert.match(smoke, /if \(enforceCsp\) \{\s+await page\.addInitScript/);
+  assert.ok(smoke.indexOf("await page.addInitScript") < smoke.indexOf("await page.goto(url)"), "CSP listener must be registered before navigation");
+  assert.match(smoke, /securitypolicyviolation/);
+  assert.match(smoke, /actualCsp === expectedCsp/);
+  assert.match(smoke, /no console errors mention Content Security Policy/);
+});
+
 const windowsBrowsers = jobs.get("windows-browsers");
 test("windows-browsers runs on a GitHub-hosted Windows runner and stays blocking", () => {
   assert.equal(jobKey(windowsBrowsers, "runs-on"), "windows-latest");

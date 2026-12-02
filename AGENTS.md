@@ -97,6 +97,8 @@ node scripts/browser/axe-ci.mjs "$PWD" "$RUNNER_TEMP/axe-ci.json"
 
 The optional screenshot directory precedes the explicit browser flag. Legacy four-positional-argument calls remain supported, but CI must not rely on an empty placeholder; an ambiguous shifted browser argument is rejected. `test_smoke_cli.mjs` checks parsing and identity failure paths without importing Playwright.
 
+The Chromium job runs both the compatibility smoke lane (which bypasses CSP) and a lane with CSP enforced. Keep the enforced lane's pre-navigation `securitypolicyviolation` listener, policy-meta assertion and CSP console-error failure check.
+
 Keep the 97-option and 19-family assertions and ordinary click hit testing. Do not use force clicks, sleep workarounds or weaker assertions to make CI green. Current-head CI must pass before merge; historical passing heads do not validate a new revision.
 
 Real Safari on Apple hardware, physical phones, screen readers and Windows forced-colors on hardware remain separate checks. Playwright WebKit and Chromium emulation do not establish those results.

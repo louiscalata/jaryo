@@ -259,4 +259,5 @@ jobs:
           NODE_OPTIONS: *warnings-as-errors
         run: |
           SMOKE_WIDTHS=1280,375,260 node scripts/browser/smoke.mjs "$PWD" "$RUNNER_TEMP/smoke-chromium.json" --browser=chromium
+          SMOKE_ENFORCE_CSP=1 SMOKE_WIDTHS=1280,375,260 node scripts/browser/smoke.mjs "$PWD" "$RUNNER_TEMP/smoke-chromium-csp.json" --browser=chromium
           node scripts/browser/axe-ci.mjs "$PWD" "$RUNNER_TEMP/axe-ci.json"
