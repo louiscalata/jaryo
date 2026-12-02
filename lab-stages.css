@@ -74,13 +74,12 @@
 .mv-title { margin: 0; text-align: center; font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 700; letter-spacing: 0.35em; font-size: 18px; }
 .mv-stage { min-height: 96px; display: grid; place-items: center; }
 .mv-actor { width: 72px; height: 72px; border-radius: 50%; border: 2px solid #f0c14a; display: grid; place-items: center; font-family: "IBM Plex Mono", ui-monospace, monospace; }
-.mv-actions, .mv-legend { display: flex; flex-wrap: wrap; gap: 8px; }
+.mv-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mv-actions button[aria-pressed="true"] { background: #f0c14a; color: #1a0e08; }
 .mv-row { display: flex; justify-content: space-between; gap: 8px; font-family: "IBM Plex Mono", ui-monospace, monospace; }
 .mv-disc { width: 44px; height: 44px; border-radius: 50%; border: 2px solid #f0c14a; display: grid; place-items: center; }
 @container stage (min-width: 560px) {
   .mv-ledger { display: grid; grid-template-columns: auto minmax(0, 1fr) 160px; gap: 12px; align-items: start; }
-  .mv-legend { flex-direction: column; }
 }
 
 .plague { background: #102018; color: #f4f7f2; --ink: #f4f7f2; --bg: #102018; --focus: #f4f7f2; display: grid; gap: 12px; }

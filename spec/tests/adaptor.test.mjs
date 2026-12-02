@@ -513,15 +513,15 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   fs.writeFileSync(manifest, JSON.stringify({ id: "clock", steps: [
     { id: "quick", needs: [], cmd: [process.execPath, "-e", "process.stdout.write('ok')"] },
   ] }));
-  fs.writeFileSync(clockPreload, "let calls = 0; Date.now = () => [2000, 1000][Math.min(calls++, 1)];\n");
+  fs.writeFileSync(clockPreload, "let calls = 0; performance.now = () => [2000, 1000][Math.min(calls++, 1)];\n");
   const env = { ...process.env, NODE_OPTIONS: "" };
   const clockRun = spawnSync(process.execPath, ["--require", clockPreload, runner, "--manifest", manifest, "--runs-dir", runs, "--cwd", tmp],
     { encoding: "utf8", timeout: 10000, env });
   let result = null;
   try { result = fs.readFileSync(path.join(runs, "run-0001.jsonl"), "utf8").trim().split("\n").map(JSON.parse).find(row => row.step === "quick" && row.status); } catch {}
   count++;
-  const monotonic = clockRun.status === 0 && result && Number.isInteger(result.ms) && result.ms >= 0;
-  console.log(monotonic ? "PASS" : "FAIL", "runner: a backward wall-clock jump does not report negative elapsed time");
+  const monotonic = clockRun.status === 0 && result && result.ms === 0;
+  console.log(monotonic ? "PASS" : "FAIL", "runner: a backward clock reading is clamped to zero elapsed time");
   if (!monotonic) failed++;
 
   if (process.platform === "win32") {

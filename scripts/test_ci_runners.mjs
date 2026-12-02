@@ -56,6 +56,22 @@ const offlineLabels = ["pc-win", "box-linux"];
 const jobs = parseJobs(text);
 let passed = 0;
 function test(name, run) { run(); passed++; console.log("PASS", name); }
+function actionRefs(source) {
+  return [...source.matchAll(/^[ \t]+(?:-[ \t]+)?uses: ([^\s]+)\s*$/gm)].map((match) => match[1]);
+}
+
+test("workflow limits its token to read-only contents and pins every action by commit", () => {
+  assert.match(text, /^permissions:\n  contents: read\s*$/m, "workflow token permissions must be read-only");
+  for (const job of jobs.values()) assert.equal(jobKey(job, "permissions"), undefined, job.id + " must not override workflow token permissions");
+  const refs = actionRefs(text);
+  assert.ok(refs.length > 0, "workflow has no actions to validate");
+  for (const ref of refs) assert.match(ref, /^(?:\.\/[A-Za-z0-9._/-]+|[^@\s]+@[0-9a-f]{40})$/, "action must use a full commit SHA or a local path: " + ref);
+});
+
+test("action ref parser handles list-style and named steps", () => {
+  assert.deepEqual(actionRefs("      - uses: vendor/list@" + "a".repeat(40) + "\n        uses: vendor/named@" + "b".repeat(40) + "\n"),
+    ["vendor/list@" + "a".repeat(40), "vendor/named@" + "b".repeat(40)]);
+});
 
 test("workflow defines the required check and browser coverage jobs", () => {
   for (const id of ["check", "browsers", "windows-browsers", "forced-colors"]) assert.ok(jobs.has(id), "missing job " + id);
