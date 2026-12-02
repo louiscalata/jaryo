@@ -1,5 +1,5 @@
-// Front ends call connect() and render its view. This module reads pipeline
-// inputs through the read-only adaptors.
+// Front ends call connect() and render its view; they do not read pipeline inputs directly.
+// This module reads pipeline inputs through the read-only adaptors.
 import fs from "node:fs";
 import { readJournalFile, buildJournalView } from "./nisi-journal-adaptor.mjs";
 import { loadRecord } from "./jaryo-adaptor.mjs";
