@@ -69,12 +69,13 @@ The adaptor test creates private temporary fixtures; it does not rewrite the tra
 
 ## CI and browser boundary
 
-The workflow runs on push and pull_request with four jobs. This table describes configured coverage; engine identity must also be verified in native receipts:
+The workflow runs on push and pull_request with five jobs. This table describes configured coverage; engine identity must also be verified in native receipts:
 
 | Job | Same-repository event | Fork pull request | Coverage |
 | --- | --- | --- | --- |
 | `check` | self-hosted `mac-m5` | hosted `ubuntu-latest` | Python/Node/static/DOM checks, spec checks and spec hashes |
 | `browsers` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Playwright 1.49.1 Firefox and WebKit smoke at 1280, 375 and 260 |
+| `windows-browsers` | hosted `windows-latest` | hosted `windows-latest` | Playwright 1.49.1 Firefox and WebKit smoke at 1280, 375 and 260 |
 | `forced-colors` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Chromium forced-colors emulation |
 | `chromium` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Chromium smoke at 1280, 375 and 260 plus default-view axe checks in light/dark at 1280 and 375 |
 

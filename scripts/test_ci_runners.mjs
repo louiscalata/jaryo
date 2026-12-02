@@ -4,6 +4,7 @@
 // - no Playwright job targets the Mac runner;
 // - the required `browsers` job runs Firefox and WebKit on GitHub-hosted Ubuntu 24.04
 //   with a timeout and the same smoke commands and widths;
+// - the hosted Windows job runs the pinned Firefox and WebKit smoke matrix too;
 // - every script path the workflow runs exists.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -56,8 +57,8 @@ const jobs = parseJobs(text);
 let passed = 0;
 function test(name, run) { run(); passed++; console.log("PASS", name); }
 
-test("workflow defines the required check, browsers and forced-colors jobs", () => {
-  for (const id of ["check", "browsers", "forced-colors"]) assert.ok(jobs.has(id), "missing job " + id);
+test("workflow defines the required check and browser coverage jobs", () => {
+  for (const id of ["check", "browsers", "windows-browsers", "forced-colors"]) assert.ok(jobs.has(id), "missing job " + id);
 });
 
 for (const job of jobs.values()) {
@@ -94,11 +95,42 @@ test("browsers keeps the Firefox and WebKit smoke commands and widths", () => {
 });
 test("browsers has no Windows-only steps left", () => assert.doesNotMatch(browsers.lines.join("\n"), /runner\.os == 'Windows'|shell: powershell/));
 
+const windowsBrowsers = jobs.get("windows-browsers");
+test("windows-browsers runs on a GitHub-hosted Windows runner and stays blocking", () => {
+  assert.equal(jobKey(windowsBrowsers, "runs-on"), "windows-latest");
+  assert.notEqual(jobKey(windowsBrowsers, "continue-on-error"), "true");
+});
+test("windows-browsers installs pinned Playwright Firefox and WebKit", () => {
+  const body = windowsBrowsers.lines.join("\n");
+  assert.match(body, /playwright@1\.49\.1/);
+  assert.match(body, /playwright\.cmd" install firefox webkit/);
+});
+test("windows-browsers keeps the Firefox and WebKit smoke commands and widths", () => {
+  const body = windowsBrowsers.lines.join("\n");
+  for (const engine of ["firefox", "webkit"]) {
+    assert.match(body, new RegExp('SMOKE_WIDTHS: 1280,375,260[\\s\\S]*node scripts/browser/smoke\\.mjs "\\$PWD"[^\\n]+--browser=' + engine));
+  }
+});
+
 test("docs and smoke messages no longer describe the retired PC runner mapping for browsers", () => {
   const stale = [/on the PC or hosted Linux/i, /PC or hosted Linux/i, /retains its PC runner mapping/i];
   for (const rel of ["README.md", "AGENTS.md", "roadmap.md", "VERIFICATION.md", "CHANGES.md", "docs/CHECKS.md", "scripts/browser/smoke.mjs"]) {
     const body = fs.readFileSync(path.join(root, rel), "utf8");
     for (const pattern of stale) assert.doesNotMatch(body, pattern, rel + " still says " + pattern);
+  }
+});
+
+test("roadmap distinguishes hosted Windows coverage from historical PC receipts", () => {
+  const roadmap = fs.readFileSync(path.join(root, "roadmap.md"), "utf8");
+  assert.match(roadmap, /Windows Firefox and WebKit smoke runs now use a separate hosted\s+`windows-latest` job/);
+  assert.doesNotMatch(roadmap, /Windows Firefox and WebKit builds are no longer run in CI/);
+});
+
+test("agent and verification guides describe the hosted Windows browser job", () => {
+  for (const rel of ["AGENTS.md", "VERIFICATION.md"]) {
+    const body = fs.readFileSync(path.join(root, rel), "utf8");
+    assert.match(body, /windows-browsers/);
+    assert.match(body, /windows-latest/);
   }
 });
 

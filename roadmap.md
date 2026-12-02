@@ -166,8 +166,10 @@ loss; historical child argv and exact PowerShell versions were not captured.
 Real Safari on Apple hardware, Windows forced-colors on hardware, real screen
 readers and physical-phone checks remain NOT_RUN, as listed in README.md.
 Chromium emulation and Playwright results do not establish those results.
-Playwright's Windows Firefox and WebKit builds are no longer run in CI since the
-`browsers` job moved to hosted Ubuntu; a hosted `windows-latest` job could add them back.
+Playwright Windows Firefox and WebKit smoke runs now use a separate hosted
+`windows-latest` job; earlier `pc-win-jaryo` receipts are historical. Check
+current workflow runs for results from the hosted job. These runs do not establish real
+Safari, Windows forced-colors hardware, screen-reader or physical-phone results.
 
 ## Suite token differential
 
