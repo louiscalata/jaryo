@@ -511,15 +511,30 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
     fs.writeFileSync(forceManifest, JSON.stringify({ id: "force", steps: [{ id: "stubborn", needs: [], cmd: [process.execPath, "-e", forceChild] }] }));
     const forceRunner = spawn(process.execPath, [path.join(root, "pipeline/run.mjs"), "--manifest", forceManifest, "--runs-dir", forceRuns, "--cwd", tmp], { stdio: "ignore" });
     for (let i = 0; i < 100 && !fs.existsSync(forcePid); i++) await delay(20);
-    const forceStepPid = Number(fs.readFileSync(forcePid, "utf8"));
-    const forceClosed = new Promise(resolve => forceRunner.once("close", resolve));
-    forceRunner.kill("SIGINT");
-    await delay(50);
-    forceRunner.kill("SIGINT");
-    const forceCode = await Promise.race([forceClosed, delay(3000).then(() => null)]);
-    const forceRecord = fs.readFileSync(path.join(forceRuns, "run-0001.jsonl"), "utf8").trim().split("\n").map(JSON.parse);
-    ck("runner: second SIGINT kills the detached step and ends the journal", forceCode === 130
-      && stoppedAtClose(forceStepPid) && forceRecord.at(-1)?.event === "run-end");
+    const forcePidReady = fs.existsSync(forcePid);
+    const forceStepPid = forcePidReady ? Number(fs.readFileSync(forcePid, "utf8")) : null;
+    let forceCloseResult;
+    const forceClosed = new Promise(resolve => forceRunner.once("close", (code, signal) => {
+      forceCloseResult = { code, signal };
+      resolve();
+    }));
+    if (forcePidReady) {
+      forceRunner.kill("SIGINT");
+      await delay(50);
+      forceRunner.kill("SIGINT");
+    } else forceRunner.kill("SIGKILL");
+    const forceTimedOut = await Promise.race([forceClosed.then(() => false), delay(3000).then(() => true)]);
+    if (forceTimedOut) {
+      try { if (forceStepPid) process.kill(-forceStepPid, "SIGKILL"); } catch {}
+      try { forceRunner.kill("SIGKILL"); } catch {}
+      await Promise.race([forceClosed, delay(1000)]);
+    }
+    const forceFile = path.join(forceRuns, "run-0001.jsonl");
+    const forceRecord = fs.existsSync(forceFile) ? fs.readFileSync(forceFile, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
+    const forceResult = forceRecord.find(row => row.step === "stubborn" && row.status);
+    ck("runner: second SIGINT kills the detached step and ends the journal", forcePidReady && !forceTimedOut
+      && forceCloseResult?.code === 130 && stoppedAtClose(forceStepPid) && forceResult?.status === "failed"
+      && forceResult.reason === "killed by SIGKILL" && forceRecord.at(-1)?.event === "run-end");
   }
 
   // Both CLIs from a checkout whose path has a space: the adaptor prints the view, the runner finds its default manifest.

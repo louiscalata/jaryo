@@ -53,7 +53,7 @@ let currentSignalHandler = null;
 let currentForceKillHandler = null;
 
 // Run one command; resolves like spawnSync's result (status, signal, error, stdout, stderr).
-const runCmd = (cmd, beat) => new Promise(resolve => {
+const runCmd = (cmd, beat, stepId) => new Promise(resolve => {
   const r = { status: null, signal: null, error: undefined, stdout: "", stderr: "" };
   const timer = beat ? setInterval(beat, beatMs) : null;
   let done = false;
@@ -120,7 +120,10 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     }, 500);
   };
   currentSignalHandler = onSignal;
-  currentForceKillHandler = () => signalChild("SIGKILL");
+  currentForceKillHandler = () => {
+    signalChild("SIGKILL");
+    emit({ step: stepId, status: "failed", exit: null, reason: "killed by SIGKILL" });
+  };
   try { child = spawn(cmd[0], cmd.slice(1), { cwd, env: process.env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] }); }
   catch (e) { r.error = e; childClosed = true; finish(); return; }
   const bufs = { stdout: [], stderr: [] }, sizes = { stdout: 0, stderr: 0 };
@@ -184,7 +187,7 @@ for (const s of manifest.steps) {
       currentSignalHandler?.("SIGTERM");
     }
   };
-  const r = await runCmd(s.cmd, beatMs ? beat : null);
+  const r = await runCmd(s.cmd, beatMs ? beat : null, s.id);
   const out = redactText((r.stdout || "") + (r.stderr || "")).split("\n").filter(Boolean).map(scrub);
   const ok = r.status === 0 && !r.error;
   if (!ok && !process.exitCode) process.exitCode = 1;
