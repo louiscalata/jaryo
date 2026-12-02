@@ -28,7 +28,7 @@ async function runAudit(chromium, axeSrc, labRoot, outJson) {
     const url = `http://127.0.0.1:${server.address().port}/index.html`;
     browser = await chromium.launch({ args: ["--use-mock-keychain", "--password-store=basic"] });
     for (const c of cases) {
-      const ctx = await browser.newContext({ viewport: { width: c.width, height: 900 }, colorScheme: c.colorScheme });
+      const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: c.width, height: 900 }, colorScheme: c.colorScheme });
       contexts.add(ctx);
       try {
         const page = await ctx.newPage();
