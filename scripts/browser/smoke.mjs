@@ -15,6 +15,8 @@ const { labDir, outJson, shotDir, engineName } = options;
 const { chromium, firefox, webkit } = await import("playwright");
 const engines = { chromium, firefox, webkit };
 const widths = (process.env.SMOKE_WIDTHS || "1280,260").split(",").map((n) => Number(n.trim())).filter((n) => n > 0);
+const enforceCsp = process.env.SMOKE_ENFORCE_CSP === "1";
+const expectedCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'";
 const server = createStaticServer(labDir);
 await listenLoopback(server);
 const url = `http://127.0.0.1:${server.address().port}/index.html`;
@@ -43,12 +45,26 @@ try {
   throw error;
 }
 async function open(opts = {}) {
-  const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: opts.width || 1280, height: 900 }, colorScheme: opts.colorScheme || "light", reducedMotion: opts.reducedMotion || "no-preference" });
+  const ctx = await browser.newContext({ ...(enforceCsp ? {} : { bypassCSP: true }), viewport: { width: opts.width || 1280, height: 900 }, colorScheme: opts.colorScheme || "light", reducedMotion: opts.reducedMotion || "no-preference" });
   try {
     const page = await ctx.newPage();
     page.on("console", (m) => { if (m.type() === "error") out.errors.push(`[${opts.tag||"main"}] ${m.text()}`); });
     page.on("pageerror", (e) => out.errors.push(`[${opts.tag||"main"}] pageerror ${e}`));
+    if (enforceCsp) {
+      await page.addInitScript(() => {
+        window.__cspViolations = [];
+        document.addEventListener("securitypolicyviolation", (event) => {
+          window.__cspViolations.push({ directive: event.violatedDirective, blockedURI: event.blockedURI, sourceFile: event.sourceFile, lineNumber: event.lineNumber });
+        });
+      });
+    }
     await page.goto(url); await page.waitForSelector(".opt-card");
+    if (enforceCsp) {
+      const actualCsp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+      check("index.html carries the expected CSP meta policy", actualCsp === expectedCsp, actualCsp);
+      const violations = await page.evaluate(() => window.__cspViolations || []);
+      check(`no Content Security Policy violations (${opts.tag || "main"})`, violations.length === 0, violations);
+    }
     return { ctx, page };
   } catch (error) {
     await ctx.close();
@@ -340,7 +356,9 @@ for (const width of [1280, 375, 260, 1920]) for (const colorScheme of ["light", 
     }
   }
 }
-check("no console errors across smoke run", out.errors.length === 0, out.errors);
+const consoleErrors = out.errors.filter((entry) => !enforceCsp || !/content security policy/i.test(entry));
+check("no console errors across smoke run", consoleErrors.length === 0, consoleErrors);
+if (enforceCsp) check("no console errors mention Content Security Policy", out.errors.every((entry) => !/content security policy/i.test(entry)), out.errors.filter((entry) => /content security policy/i.test(entry)));
 fs.writeFileSync(outJson, JSON.stringify(out, null, 2));
 const passed = out.checks.filter((c) => c.pass).length;
 console.log("TOTAL", passed, "/", out.checks.length, engineName);
