@@ -22,7 +22,8 @@ function parse(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--manifest") out.manifest = argv[++i];
+    if (a === "--") { out._.push(...argv.slice(i + 1)); break; }
+    else if (a === "--manifest") out.manifest = argv[++i];
     else if (a === "--kind") out.kind = argv[++i];
     else if (a === "--out") out.out = argv[++i];
     else if (a === "--json") out.json = true;

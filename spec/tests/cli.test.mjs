@@ -208,5 +208,14 @@ r = spawnSync(process.execPath, [cli, "connect", "--help"], { encoding: "utf8" }
 ok(r.status === 0 && r.stderr === "" && r.stdout.startsWith("usage: jaryo connect"), "connect --help prints usage");
 r = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
 ok(r.status === 0 && r.stdout.startsWith("usage: jaryo connect"), "--help prints usage");
+// "--" ends option parsing so a target path may start with "--"
+{
+  const dashDir = fs.mkdtempSync(path.join(tmp, "dd-"));
+  fs.copyFileSync(journal, path.join(dashDir, "--journal.jsonl"));
+  r = spawnSync(process.execPath, [cli, "connect", "--manifest", manifest, "--json", "--", "--journal.jsonl"], { encoding: "utf8", cwd: dashDir });
+  ok(r.status === 0 && JSON.parse(r.stdout).steps, "-- lets a target path start with --");
+  r = spawnSync(process.execPath, [cli, "connect", "--manifest", manifest, "--json", "--journal.jsonl"], { encoding: "utf8", cwd: dashDir });
+  ok(r.status === 2 && r.stderr.includes("Unknown option: --journal.jsonl"), "without -- a --prefixed target is an unknown option");
+}
 console.log(`${n - failed}/${n} passed`);
 process.exitCode = failed ? 1 : 0;
