@@ -133,7 +133,8 @@ ul.src a { display: inline-block; padding-block: 15px; }
   .cols3, .cols2, .demo { grid-template-columns: minmax(0,1fr); }
   .ba { grid-template-columns: minmax(0,1fr); }
   .ba .arrow { transform: rotate(90deg); }
-  .top nav { display: none; }
+  .top { flex-wrap: wrap; }
+  .top nav { display: flex; flex-wrap: wrap; width: 100%; }
   .stg { grid-template-columns: minmax(0,1fr); }
   .hero { padding-top: 32px; }
 }

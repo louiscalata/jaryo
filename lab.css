@@ -126,7 +126,7 @@ p { margin: 0; }
 }
 
 /* ============ Focus ============ */
-:focus { outline: none; }
+:focus:not(:focus-visible) { outline: none; }
 :focus-visible {
   outline: 3px dashed var(--focus); outline-offset: 3px; box-shadow: 0 0 0 2px var(--focus-halo);
 }
@@ -505,3 +505,9 @@ a[href^="http"] { text-decoration: underline; text-underline-offset: 2px; }
 .navbtn[data-fam="F19"] {
   box-shadow: inset 3px 0 0 var(--red);
 }
+
+/* index.html inline-style replacements */
+#demo-state { width: 100%; }
+#grammar-demo { margin-top: 8px; display: block; }
+.journey-frames-2 { margin-top: 10px; }
+.frame img { width: 100%; display: block; height: auto; }
