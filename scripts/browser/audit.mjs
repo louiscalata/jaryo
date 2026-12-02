@@ -30,7 +30,7 @@ const views = [
 const browser = await chromium.launch();
 const results = [];
 for (const m of modes) for (const w of widths) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, colorScheme: m.colorScheme, reducedMotion: m.reducedMotion });
+  const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: w, height: 900 }, colorScheme: m.colorScheme, reducedMotion: m.reducedMotion });
   const page = await ctx.newPage();
   const errors = [];
   page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });

@@ -6,7 +6,7 @@ const server = createStaticServer(labDir); await listenLoopback(server);
 fs.mkdirSync(outDir, { recursive: true });
 const b = await chromium.launch();
 for (const scheme of ["light", "dark"]) for (const w of [260, 375, 1280]) {
-  const ctx = await b.newContext({ viewport: { width: w, height: w < 500 ? 780 : 860 }, colorScheme: scheme, deviceScaleFactor: w < 500 ? 2 : 1 });
+  const ctx = await b.newContext({ bypassCSP: true, viewport: { width: w, height: w < 500 ? 780 : 860 }, colorScheme: scheme, deviceScaleFactor: w < 500 ? 2 : 1 });
   const p = await ctx.newPage();
   await p.goto(`http://127.0.0.1:${server.address().port}/index.html`); await p.waitForSelector(".opt-card");
   await p.locator(".opt-card .choose-label").nth(1).click();   // a real chosen state
