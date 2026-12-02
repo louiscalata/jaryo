@@ -25,7 +25,7 @@ const launchOpts = {
   ...(process.env.SMOKE_CHANNEL ? { channel: process.env.SMOKE_CHANNEL } : {}),
 };
 const browser = await chromium.launch(launchOpts);
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, forcedColors: "active" });
+const ctx = await browser.newContext({ bypassCSP: true, viewport: { width: 1280, height: 900 }, forcedColors: "active" });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => out.errors.push(String(e)));
 page.on("console", (m) => { if (m.type() === "error") out.errors.push(m.text()); });

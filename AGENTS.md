@@ -2,6 +2,8 @@
 
 Jaryo is an adaptive black-and-white design language for interfaces onto pipelines. This repository contains the interactive design lab and the interface spec. A saved choice is a browser preference, not a product change. Demo pipelines are fictional.
 
+Jaryo is licensed under Apache-2.0. Do not copy or adapt code from the GPL-licensed `old-phone-os` repository into Jaryo. Code may flow from Jaryo to `old-phone-os` under its license terms; preserve applicable notices and license obligations.
+
 Report the checks that actually ran. Use NOT_RUN with a reason for missing evidence. Source tests and browser emulation do not establish screen-reader or physical-device results.
 
 ## Repo map
@@ -96,6 +98,8 @@ node scripts/browser/axe-ci.mjs "$PWD" "$RUNNER_TEMP/axe-ci.json"
 ```
 
 The optional screenshot directory precedes the explicit browser flag. Legacy four-positional-argument calls remain supported, but CI must not rely on an empty placeholder; an ambiguous shifted browser argument is rejected. `test_smoke_cli.mjs` checks parsing and identity failure paths without importing Playwright.
+
+The Chromium job runs both the compatibility smoke lane (which bypasses CSP) and a lane with CSP enforced. Keep the enforced lane's pre-navigation `securitypolicyviolation` listener, policy-meta assertion and CSP console-error failure check.
 
 Keep the 97-option and 19-family assertions and ordinary click hit testing. Do not use force clicks, sleep workarounds or weaker assertions to make CI green. Current-head CI must pass before merge; historical passing heads do not validate a new revision.
 

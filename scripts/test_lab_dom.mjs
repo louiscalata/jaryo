@@ -38,7 +38,7 @@ const curated = JSON.parse(fs.readFileSync(path.join(LAB, "data/curated-85.json"
 // Static HTML: Import is a real button in toolbar; file input not a focusable label-only control
 {
   assert.match(html, /id="btn-import"/);
-  assert.match(html, /aria-controls="import-file"/);
+  assert.doesNotMatch(html, /aria-controls="import-file"/);
   assert.doesNotMatch(html, /<label class="btn" for="import-file">/);
   assert.match(html, /id="import-file"[^>]*class="sr-only"/);
   assert.match(html, /id="import-file"[^>]*tabindex="-1"/);

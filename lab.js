@@ -999,7 +999,7 @@
         <div class="type-row"><div class="role-meta spec-foot">Spec</div><p class="spec-foot">14/21 · IBM Plex Sans · regular · 0 tracking</p></div>
       </div>
       <h3>Product frame (proposed)</h3>
-      <p>Jaryo is an installable kit and a proposed graphical interface for pipelines. AGIW Suite is one application of Jaryo, not the whole product. The canonical tokens file is tokens/jaryo.tokens.json. This page is the interactive lab companion.</p>
+      <p>Jaryo is a proposed graphical interface for pipelines, shown here as a design lab. AGIW Suite is one application of Jaryo, not the whole product. The canonical tokens file is tokens/jaryo.tokens.json. This page is the interactive lab companion.</p>
       <h3>State grammar (v4)</h3>
       <ul>
         <li><strong>Selected:</strong> ${esc(g.selected)}</li>
@@ -1019,7 +1019,7 @@
         <li>Buttons keep text labels; no glyph-only buttons.</li>
         <li>Missing readings say Not measured. The UNKNOWN step state is unchanged.</li>
         <li>The current-page indicator default is inverted (the lab's selected family button uses inverted fill). This is a documented default, not an owner-chosen style.</li>
-        <li>Jaryo is an installable kit. The canonical tokens file is tokens/jaryo.tokens.json.</li>
+        <li>Jaryo is a design lab and proposed interface; packaging is pending. The canonical tokens file is tokens/jaryo.tokens.json.</li>
       </ul>
       <h3>Notices</h3>
       <ul>${DATA.notices.map((n) => `<li>${withLinks(n)}</li>`).join("")}</ul>
@@ -1029,7 +1029,7 @@
         <li><a href="https://louiscalata.github.io/jaryo/">Live lab</a></li>
         <li><a href="${esc(DATA.canonical_notion || DATA.homepage || "https://fortheloveof.studio/code/jaryo/")}">Project page</a></li>
       </ul>
-      <p>This lab is the interactive companion for the installable kit.</p>
+      <p>This lab is the interactive companion for the Jaryo design spec.</p>
     `;
   }
 
@@ -1040,7 +1040,7 @@
       t.setAttribute("aria-selected", on ? "true" : "false");
       t.tabIndex = on ? 0 : -1;
     });
-    $$(".panel").forEach((p) => p.classList.toggle("active", p.id === `panel-${tab}`));
+    $$(".panel").forEach((p) => { const on = p.id === `panel-${tab}`; p.classList.toggle("active", on); p.hidden = !on; });
     if (tab === "summary") renderSummary();
     if (tab === "journeys") renderJourneys();
   }

@@ -3,8 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jaryo Adaptive UI/UX: Interactive Design Lab</title>
+  <title>Jaryo Interactive Design Lab</title>
   <meta name="description" content="Compare interface layouts, typography, and controls in the Jaryo design lab." />
+  <link rel="canonical" href="https://louiscalata.github.io/jaryo/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Jaryo Interactive Design Lab" />
+  <meta property="og:description" content="Compare interface layouts, typography, and controls in the Jaryo design lab." />
+  <meta property="og:url" content="https://louiscalata.github.io/jaryo/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="lab.css" />
   <link rel="stylesheet" href="lab-stages.css" />
@@ -15,7 +25,7 @@
     <div class="brandrow">
       <div class="brand">
         <span class="plate" aria-hidden="true">JRY·LAB</span>
-        <h1 id="app-title">Jaryo Adaptive UI/UX <span class="h1-sub">Interactive Design Lab</span></h1>
+        <h1 id="app-title">Jaryo <span class="h1-sub">Interactive Design Lab</span></h1>
       </div>
       <span class="meta" id="lab-version">19 families · 85 curated + 12 optional (97 total)</span>
     </div>
@@ -34,7 +44,8 @@
   </header>
 
   <div class="layout">
-    <nav class="sidebar" aria-label="Design families">
+    <aside class="sidebar">
+      <nav aria-label="Design families">
       <div id="family-nav">
         <p class="navgroup" id="ng-mono">Monochrome set · 80 options</p>
         <button type="button" class="navbtn" data-fam="F01" title="F01 · Layout / composition" aria-current="true"><span class="fid">F01</span><span class="ftitle"><span class="sep"> · </span>Layout / composition</span></button>
@@ -60,10 +71,11 @@
         <p class="navgroup navgroup-red" id="ng-red">Red interactive UI · 4 options · optional</p>
         <button type="button" class="navbtn" data-fam="F19" title="F19 · Red interactive UI" aria-current="false"><span class="fid">F19</span><span class="ftitle"><span class="sep"> · </span>Red interactive UI</span></button>
       </div>
+      </nav>
       <div class="grammar-box">
         <h2>State grammar demo</h2>
         <label class="sr-only" for="demo-state">Demo state</label>
-        <select id="demo-state" class="btn" style="width:100%" aria-describedby="grammar-demo">
+        <select id="demo-state" class="btn" aria-describedby="grammar-demo">
           <option value="idle">idle</option>
           <option value="selected">selected</option>
           <option value="focusish">focus</option>
@@ -71,11 +83,12 @@
           <option value="unknown">unknown</option>
           <option value="unavailable">unavailable</option>
         </select>
-        <div id="grammar-demo" class="state-swatch" style="margin-top:8px;display:block" aria-live="polite">demo control</div>
+        <div id="grammar-demo" class="state-swatch" aria-live="polite">demo control</div>
       </div>
-    </nav>
+    </aside>
 
-    <main class="main" id="main">
+    <main class="main" id="main" tabindex="-1">
+      <noscript><p class="banner warn">This lab needs JavaScript to show design families and options.</p></noscript>
       <div class="tabs" role="tablist" aria-label="Lab sections">
         <button type="button" class="tab" role="tab" id="tab-compare" aria-controls="panel-compare" tabindex="0" data-tab="compare" aria-selected="true">Compare 5</button>
         <button type="button" class="tab" role="tab" id="tab-journeys" aria-controls="panel-journeys" tabindex="-1" data-tab="journeys" aria-selected="false">Journeys</button>
@@ -96,32 +109,32 @@
         <p class="footer-note">On wide screens, compare up to five cards side by side. At widths down to about 260px, cards stack and scroll. Use Tab to enter the option group, arrow keys or Home/End to move, and Space to select. Expand a preview to view it larger. Selections save as browser preferences.</p>
       </section>
 
-      <section id="panel-journeys" class="panel" role="tabpanel" aria-labelledby="tab-journeys" tabindex="0">
+      <section id="panel-journeys" class="panel" hidden role="tabpanel" aria-labelledby="tab-journeys" tabindex="0">
         <h2>Reference journeys</h2>
         <p class="meta">Sample journeys for browser, desktop, and mobile. Use a mouse, keyboard, or touch. These examples are separate from AGIW-only monitoring.</p>
         <div id="journeys"></div>
         <div class="studies">
           <h3 class="subhead">Reference studies</h3>
           <div class="journey-frames">
-            <figure class="frame"><div class="flabel">v4 narrow copper EXAMPLE</div><img src="assets/studies/K-narrow-journey-copper.png" alt="Fictional narrow journey with the Copper palette, shown as an example" style="width:100%;display:block"/></figure>
-            <figure class="frame"><div class="flabel">v4 narrow mono fallback</div><img src="assets/studies/K2-narrow-journey-mono.png" alt="Monochrome fallback for the same fictional narrow journey" style="width:100%;display:block"/></figure>
-            <figure class="frame"><div class="flabel">v4 state grammar</div><img src="assets/studies/L-state-grammar.png" alt="Selected focus blocked unknown unavailable grammar" style="width:100%;display:block"/></figure>
+            <figure class="frame"><figcaption class="flabel">v4 narrow copper EXAMPLE</figcaption><img src="assets/studies/K-narrow-journey-copper.png" alt="Fictional narrow journey with the Copper palette, shown as an example" loading="lazy" decoding="async"/></figure>
+            <figure class="frame"><figcaption class="flabel">v4 narrow mono fallback</figcaption><img src="assets/studies/K2-narrow-journey-mono.png" alt="Monochrome fallback for the same fictional narrow journey" loading="lazy" decoding="async"/></figure>
+            <figure class="frame"><figcaption class="flabel">v4 state grammar</figcaption><img src="assets/studies/L-state-grammar.png" alt="Selected focus blocked unknown unavailable grammar" loading="lazy" decoding="async"/></figure>
           </div>
-          <div class="journey-frames" style="margin-top:10px">
-            <figure class="frame"><div class="flabel">Pilot connect</div><img src="assets/pilots/01-connect-discovery.png" alt="Fictional connect discovery pilot" style="width:100%;display:block"/></figure>
-            <figure class="frame"><div class="flabel">Pilot pipeline</div><img src="assets/pilots/02-pipeline-operation.png" alt="Fictional pipeline operation pilot" style="width:100%;display:block"/></figure>
-            <figure class="frame"><div class="flabel">Pilot review / recovery</div><img src="assets/pilots/03-review-gate.png" alt="Fictional review gate pilot" style="width:100%;display:block"/></figure>
+          <div class="journey-frames journey-frames-2">
+            <figure class="frame"><figcaption class="flabel">Pilot connect</figcaption><img src="assets/pilots/01-connect-discovery.png" alt="Fictional connect discovery pilot" loading="lazy" decoding="async"/></figure>
+            <figure class="frame"><figcaption class="flabel">Pilot pipeline</figcaption><img src="assets/pilots/02-pipeline-operation.png" alt="Fictional pipeline operation pilot" loading="lazy" decoding="async"/></figure>
+            <figure class="frame"><figcaption class="flabel">Pilot review / recovery</figcaption><img src="assets/pilots/03-review-gate.png" alt="Fictional review gate pilot" loading="lazy" decoding="async"/></figure>
           </div>
         </div>
       </section>
 
-      <section id="panel-summary" class="panel" role="tabpanel" aria-labelledby="tab-summary">
+      <section id="panel-summary" class="panel" hidden role="tabpanel" aria-labelledby="tab-summary">
         <h2>Selection summary</h2>
         <p class="meta" id="summary-count">0 / 19 families chosen (validated)</p>
         <div class="toolbar" role="group" aria-label="Selection file">
           <button type="button" class="btn" id="btn-copy">Copy JSON</button>
           <button type="button" class="btn" id="btn-download">Download JSON</button>
-          <button type="button" class="btn" id="btn-import" aria-controls="import-file">Import JSON</button>
+          <button type="button" class="btn" id="btn-import">Import JSON</button>
           <input id="import-file" type="file" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true" />
           <button type="button" class="btn" id="btn-recovery" hidden>Download recovery raw</button>
           <button type="button" class="btn" id="btn-reset">Reset choices</button>
@@ -135,8 +148,8 @@
         <pre class="codeblock" id="export-box" tabindex="0" role="region" aria-label="Export JSON preview"></pre>
       </section>
 
-      <section id="panel-docs" class="panel" role="tabpanel" aria-labelledby="tab-docs" tabindex="0">
-        <h2>Tokens, adapters, a11y, status</h2>
+      <section id="panel-docs" class="panel" hidden role="tabpanel" aria-labelledby="tab-docs" tabindex="0">
+        <h2>Tokens, adapters, accessibility, status</h2>
         <div id="docs" class="docs"></div>
       </section>
     </main>

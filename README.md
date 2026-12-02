@@ -1,6 +1,6 @@
 # Jaryo
 
-Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents.
+Jaryo is a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents. The repository includes a design-token file and a read-only CLI that runs from a clone; no package has been published.
 
 The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os), and [Nisi](https://github.com/louiscalata/nisi). Choosing an option here does not change those projects.
 
@@ -17,7 +17,7 @@ cd jaryo
 
 Open `index.html` in your browser. Embedded data loads if fetch is blocked.
 
-## Installable kit
+## Design tokens and read-only CLI
 
 The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a read-only CLI; packaging for that route is kept with the CLI work and is not duplicated here.
 
@@ -71,6 +71,7 @@ node scripts/test_ci_runners.mjs
 The DOM check requires jsdom; see [AGENTS.md](AGENTS.md#static-and-dom-checks) for setup and spec checks.
 
 Browser smoke and axe scripts live under `scripts/browser/` and need Playwright. Run browser checks on the hosted Linux runners; Mac checks stay browser-free (see [AGENTS.md](AGENTS.md#ci-and-browser-boundary)).
+The Chromium CI job also runs the smoke checks with the page's Content Security Policy enforced and fails on policy violations or CSP console errors.
 
 ## Tested
 
@@ -99,4 +100,4 @@ Historical verification recorded 2026-11-09 in headless Chromium. Details: [VERI
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright 2026 Louis Calata. See [NOTICE](NOTICE).
+Jaryo is licensed under Apache-2.0. See the [Apache License 2.0](LICENSE) and [NOTICE](NOTICE). Do not copy code from the GPL-licensed [Old Phone OS](https://github.com/louiscalata/old-phone-os) repository into Jaryo; code from Jaryo may be used there subject to its license terms.
