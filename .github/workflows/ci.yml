@@ -199,6 +199,7 @@ jobs:
         run: |
           npm install --prefix "$env:RUNNER_TEMP/jaryo-pw" --ignore-scripts --no-audit --no-fund playwright@1.49.1
           & "$env:RUNNER_TEMP/jaryo-pw\node_modules\.bin\playwright.cmd" install firefox webkit
+          New-Item -ItemType Junction -Path node_modules -Target "$env:RUNNER_TEMP\jaryo-pw\node_modules"
       - name: Smoke on Windows Firefox and WebKit
         env:
           NODE_OPTIONS: *warnings-as-errors

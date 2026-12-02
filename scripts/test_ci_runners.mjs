@@ -104,6 +104,7 @@ test("windows-browsers installs pinned Playwright Firefox and WebKit", () => {
   const body = windowsBrowsers.lines.join("\n");
   assert.match(body, /playwright@1\.49\.1/);
   assert.match(body, /playwright\.cmd" install firefox webkit/);
+  assert.match(body, /New-Item -ItemType Junction -Path node_modules -Target/);
 });
 test("windows-browsers keeps the Firefox and WebKit smoke commands and widths", () => {
   const body = windowsBrowsers.lines.join("\n");
