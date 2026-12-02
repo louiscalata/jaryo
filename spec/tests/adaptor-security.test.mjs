@@ -162,6 +162,14 @@ export function suite({ buildView, readRecord }) {
     ["provider cloud", "AKIA" + "D".repeat(16), "D".repeat(16)],
     ["provider chat", "xoxb-" + "E".repeat(24), "E".repeat(24)],
   ];
+  for (const [name, text, secret] of [
+    ["opaque URL userinfo token", "https://abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr@dev.azure.com/org/repo", "abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr"],
+    ["URL userinfo with delimiters", "postgres://app:p@ss/w0rd@db/x", "w0rd"],
+    ["comma in an assigned password", "PASSWORD=ab,cd", "cd"],
+    ["semicolon in an assigned password", "PASSWORD=ab;cd", "cd"],
+  ]) test(`redacts ${name}`, () => {
+    assert.ok(!tailView([text]).join("\n").includes(secret));
+  });
   for (const [name, text, secret] of credentials) test(`redacts ${name} before emitting view`, () => {
     const tail = tailView(["ordinary output", text]);
     assert.equal(tail[0], "ordinary output"); assert.ok(!tail.join("\n").includes(secret)); assert.match(tail.join("\n"), /REDACTED/);
