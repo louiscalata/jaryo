@@ -293,6 +293,35 @@ for (const rm of ["no-preference", "reduce"]) {
   if (shotDir) { await page.click('[data-fam="F17"]'); await page.locator("#section-title").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shotDir, "light-260-F17-cards.png") }); }
   await ctx.close();
 }
+// 6) Narrow toast: verify its real layout reserves enough scroll space for the
+// end of the page, not only the class/style bookkeeping covered by jsdom.
+for (const width of [375, 260]) {
+  const { ctx, page } = await open({ width, tag: `toast-${width}` });
+  await page.click('[data-fam="F01"]');
+  await clickReady(page.locator('#cards .choose-label').first());
+  const shown = await page.evaluate(() => {
+    const toast = document.querySelector("#toast");
+    const root = document.documentElement;
+    return {
+      visible: toast.classList.contains("show") && getComputedStyle(toast).display !== "none",
+      open: root.classList.contains("toast-open"),
+      toastHeight: toast.getBoundingClientRect().height,
+      reserve: parseFloat(getComputedStyle(document.body).paddingBottom),
+      viewport: innerHeight,
+    };
+  });
+  check(`narrow toast is visible and reserves space (w=${width})`, shown.visible && shown.open && shown.reserve >= shown.toastHeight + 15, shown);
+  const clearance = await page.evaluate(() => {
+    const root = document.documentElement;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, root.scrollHeight);
+    const footer = document.querySelector(".footer-note").getBoundingClientRect();
+    const toast = document.querySelector("#toast").getBoundingClientRect();
+    return { footerBottom: footer.bottom, toastTop: toast.top, gap: toast.top - footer.bottom };
+  });
+  check(`narrow page end scrolls clear of toast (w=${width})`, clearance.gap >= 14, clearance);
+  await ctx.close();
+}
 // Expanded normal cards and full-width F18/F19 frames, including ultrawide.
 // This bounded matrix does not repeat the 97-option click-through at 1920.
 for (const width of [1280, 375, 260, 1920]) for (const colorScheme of ["light", "dark"]) {
