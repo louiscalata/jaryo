@@ -7,6 +7,8 @@ import { pathToFileURL } from "node:url";
 import { connectWithInputs, SOURCES } from "./sources.mjs";
 import { renderViewPage } from "./build-view-page.mjs";
 
+const USAGE = "usage: jaryo connect <target> --manifest <manifest.json> [--kind nisi|record] [--out <view.html> [--force]] [--json]\n       jaryo sources\nRead-only: Jaryo reads the target and manifest without changing them.";
+
 function err(msg) {
   process.stderr.write(msg + "\n");
   return 2;
@@ -20,11 +22,14 @@ function parse(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "--manifest") out.manifest = argv[++i];
+    if (a === "--") { out._.push(...argv.slice(i + 1)); break; }
+    else if (a === "--manifest") out.manifest = argv[++i];
     else if (a === "--kind") out.kind = argv[++i];
     else if (a === "--out") out.out = argv[++i];
     else if (a === "--json") out.json = true;
     else if (a === "--force") out.force = true;
+    else if (a === "--help" || a === "-h") out.help = true;
+    else if (a.startsWith("--")) (out.unknown ??= []).push(a);
     else out._.push(a);
   }
   return out;
@@ -44,12 +49,13 @@ export function main(argv) {
   try {
     const args = parse(argv);
     const cmd = args._[0];
-    if (cmd === "sources") {
-      for (const [k, v] of Object.entries(SOURCES)) console.log(`${k}: ${v.label}`);
+    if (args.help || !cmd) {
+      console.log(USAGE);
       return 0;
     }
-    if (cmd === "--help" || !cmd) {
-      console.log("usage: jaryo connect <target> --manifest <manifest.json> [--kind nisi|record] [--out <view.html> [--force]] [--json]\n       jaryo sources\nRead-only: Jaryo reads the target and manifest without changing them.");
+    if (args.unknown) return err(`Unknown option: ${args.unknown[0]}. Run "jaryo --help" to see available options.`);
+    if (cmd === "sources") {
+      for (const [k, v] of Object.entries(SOURCES)) console.log(`${k}: ${v.label}`);
       return 0;
     }
     if (cmd !== "connect") return err('Unknown command. Run "jaryo --help" to see available commands.');
@@ -58,6 +64,7 @@ export function main(argv) {
     if (!args.manifest) return err('Missing manifest path. Pass it with "--manifest <path>".');
     if (Object.hasOwn(args, "kind") && args.kind === undefined) return err('Missing kind value. Use "nisi" or "record" after "--kind".');
     if (Object.hasOwn(args, "out") && args.out === undefined) return err('Missing output path after "--out".');
+    if (args.json && args.out) return err('Use either "--json" or "--out", not both: "--json" prints to stdout and never writes a file.');
     let kind = args.kind;
     let statTarget = null;
     try { statTarget = fs.statSync(target); } catch { return err("Target path could not be read. Check that it exists and that you can access it."); }

@@ -193,5 +193,29 @@ ok(fs.readFileSync(outHtml, "utf8") === renderViewPage(view), "renderViewPage ma
     fs.readFileSync(source).equals(bytes) && fs.readFileSync(output).equals(bytes),
     "a hard link to the selected record-directory JSONL input is refused and both paths stay unchanged");
 }
+
+// Flag validation: conflicting output modes, unknown flags, per-command help
+const flagOut = path.join(tmp, "conflict.html");
+r = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, "--json", "--out", flagOut], { encoding: "utf8" });
+ok(r.status === 2 && r.stdout === "" && /--json.*--out/.test(r.stderr) && !fs.existsSync(flagOut), "--json with --out exits 2 and writes nothing");
+r = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, "--json", "--out", ""], { encoding: "utf8" });
+ok(r.status === 0 && JSON.parse(r.stdout).steps, "--json with an explicit empty --out still prints JSON");
+for (const bad of ["--bogus", "--manifst", "--forse"]) {
+  r = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, bad], { encoding: "utf8" });
+  ok(r.status === 2 && r.stdout === "" && r.stderr.includes(`Unknown option: ${bad}`), `unknown flag ${bad} exits 2`);
+}
+r = spawnSync(process.execPath, [cli, "connect", "--help"], { encoding: "utf8" });
+ok(r.status === 0 && r.stderr === "" && r.stdout.startsWith("usage: jaryo connect"), "connect --help prints usage");
+r = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
+ok(r.status === 0 && r.stdout.startsWith("usage: jaryo connect"), "--help prints usage");
+// "--" ends option parsing so a target path may start with "--"
+{
+  const dashDir = fs.mkdtempSync(path.join(tmp, "dd-"));
+  fs.copyFileSync(journal, path.join(dashDir, "--journal.jsonl"));
+  r = spawnSync(process.execPath, [cli, "connect", "--manifest", manifest, "--json", "--", "--journal.jsonl"], { encoding: "utf8", cwd: dashDir });
+  ok(r.status === 0 && JSON.parse(r.stdout).steps, "-- lets a target path start with --");
+  r = spawnSync(process.execPath, [cli, "connect", "--manifest", manifest, "--json", "--journal.jsonl"], { encoding: "utf8", cwd: dashDir });
+  ok(r.status === 2 && r.stderr.includes("Unknown option: --journal.jsonl"), "without -- a --prefixed target is an unknown option");
+}
 console.log(`${n - failed}/${n} passed`);
 process.exitCode = failed ? 1 : 0;
