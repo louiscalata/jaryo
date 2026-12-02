@@ -102,9 +102,10 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     // descendant may have ignored TERM without holding the child's output pipes open.
     killTimer = setTimeout(() => {
       killTimer = null;
+      const killDeadline = performance.now() + 5000;
       const waitForGroupExit = () => {
         const live = groupHasLiveMembers();
-        if (live) {
+        if (live && performance.now() < killDeadline) {
           killTimer = setTimeout(waitForGroupExit, 25);
           return;
         }
@@ -144,7 +145,7 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
 
 if (!emit({ event: "run-start", pipeline: manifest.id })) process.exitCode = 1;
 const onRunnerSignal = signal => {
-  if (interrupted) return;
+  if (interrupted) process.exit(signal === "SIGINT" ? 130 : 143);
   interrupted = signal;
   process.exitCode = signal === "SIGINT" ? 130 : 143;
   currentSignalHandler?.(signal);
