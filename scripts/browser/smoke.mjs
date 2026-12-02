@@ -312,7 +312,9 @@ for (const width of [375, 260]) {
   });
   check(`narrow toast is visible and reserves space (w=${width})`, shown.visible && shown.open && shown.reserve >= shown.toastHeight + 15, shown);
   const clearance = await page.evaluate(() => {
-    document.documentElement.scrollTop = document.documentElement.scrollHeight;
+    const root = document.documentElement;
+    root.style.scrollBehavior = "auto";
+    window.scrollTo(0, root.scrollHeight);
     const footer = document.querySelector(".footer-note").getBoundingClientRect();
     const toast = document.querySelector("#toast").getBoundingClientRect();
     return { footerBottom: footer.bottom, toastTop: toast.top, gap: toast.top - footer.bottom };
