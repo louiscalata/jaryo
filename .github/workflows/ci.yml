@@ -186,6 +186,28 @@ jobs:
           SMOKE_WIDTHS=1280,375,260 node scripts/browser/smoke.mjs "$PWD" /tmp/smoke-firefox.json --browser=firefox
           SMOKE_WIDTHS=1280,375,260 node scripts/browser/smoke.mjs "$PWD" /tmp/smoke-webkit.json --browser=webkit
 
+  windows-browsers:
+    # Restore Playwright's Windows Firefox and WebKit builds on a hosted runner.
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned Playwright Firefox and WebKit
+        run: |
+          npm install --prefix "$env:RUNNER_TEMP/jaryo-pw" --ignore-scripts --no-audit --no-fund playwright@1.49.1
+          & "$env:RUNNER_TEMP/jaryo-pw\node_modules\.bin\playwright.cmd" install firefox webkit
+          New-Item -ItemType Junction -Path node_modules -Target "$env:RUNNER_TEMP\jaryo-pw\node_modules"
+      - name: Smoke on Windows Firefox and WebKit
+        env:
+          NODE_OPTIONS: *warnings-as-errors
+          SMOKE_WIDTHS: 1280,375,260
+        run: |
+          node scripts/browser/smoke.mjs "$PWD" "$env:RUNNER_TEMP\smoke-firefox.json" --browser=firefox
+          node scripts/browser/smoke.mjs "$PWD" "$env:RUNNER_TEMP\smoke-webkit.json" --browser=webkit
+
   forced-colors:
     # Chromium forced-colors checks use GitHub-hosted Ubuntu for all events.
     # Never run Playwright on the Mac. Chromium gets mock-keychain flags in the smoke script.
