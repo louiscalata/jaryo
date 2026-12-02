@@ -176,6 +176,9 @@ export function suite({ buildView, readRecord }) {
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
   });
+  test("a URL with userinfo and an at sign in its path is fully redacted", () => {
+    assert.deepEqual(tailView(["https://user:password@example.test/path@segment"]), ["https://[REDACTED]"]);
+  });
   for (const [name, text, secret] of credentials) test(`redacts ${name} before emitting view`, () => {
     const tail = tailView(["ordinary output", text]);
     assert.equal(tail[0], "ordinary output"); assert.ok(!tail.join("\n").includes(secret)); assert.match(tail.join("\n"), /REDACTED/);
