@@ -1,6 +1,6 @@
 # Jaryo
 
-Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents.
+Jaryo is a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents. The repository includes a design-token file and a read-only CLI that runs from a clone; no package has been published.
 
 The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os), and [Nisi](https://github.com/louiscalata/nisi). Choosing an option here does not change those projects.
 
@@ -17,7 +17,7 @@ cd jaryo
 
 Open `index.html` in your browser. Embedded data loads if fetch is blocked.
 
-## Installable kit
+## Design tokens and read-only CLI
 
 The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a read-only CLI; packaging for that route is kept with the CLI work and is not duplicated here.
 
