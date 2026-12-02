@@ -100,4 +100,4 @@ Historical verification recorded 2026-11-09 in headless Chromium. Details: [VERI
 
 ## License
 
-[Apache License 2.0](LICENSE). Copyright 2026 Louis Calata. See [NOTICE](NOTICE).
+Jaryo is licensed under Apache-2.0. See the [Apache License 2.0](LICENSE) and [NOTICE](NOTICE). Do not copy code from the GPL-licensed [Old Phone OS](https://github.com/louiscalata/old-phone-os) repository into Jaryo; code from Jaryo may be used there subject to its license terms.

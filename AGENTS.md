@@ -2,6 +2,8 @@
 
 Jaryo is an adaptive black-and-white design language for interfaces onto pipelines. This repository contains the interactive design lab and the interface spec. A saved choice is a browser preference, not a product change. Demo pipelines are fictional.
 
+Jaryo is licensed under Apache-2.0. Do not copy or adapt code from the GPL-licensed `old-phone-os` repository into Jaryo. Code may flow from Jaryo to `old-phone-os` under its license terms; preserve applicable notices and license obligations.
+
 Report the checks that actually ran. Use NOT_RUN with a reason for missing evidence. Source tests and browser emulation do not establish screen-reader or physical-device results.
 
 ## Repo map
