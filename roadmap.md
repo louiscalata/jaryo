@@ -2,7 +2,7 @@
 
 Canonical roadmap for this repository.
 
-The first section is the project's goal and its staged plan. The sections after it track the lab's CI, persistence and browser evidence. A box is ticked only where a receipt (a merged PR, a file in this repository or a CI job) is cited next to it. There are no dates: each stage starts when the one before it passes.
+The first section is the project's goal and its staged plan. The sections after it track the lab's CI, persistence and browser evidence. A box is ticked only where a public receipt (a merged PR, a file in this repository or a CI job) is cited next to it. Stages have no target dates; dated entries record when work or evidence was completed, and each stage starts when the one before it passes.
 
 ## Project goal: an interface over a pipeline you already run
 
@@ -19,7 +19,7 @@ Exit: each check has a written pass or fail, and every failure is fixed or liste
 - [ ] VoiceOver pass on the reference screens. NOT_RUN. Only a markup-structure check exists (`spec/tests/reference-a11y.test.mjs`); it is not a screen-reader result.
 - [ ] NVDA pass on the reference screens. NOT_RUN.
 - [ ] Run the reference screens on a physical iPhone, including the home-screen launch and its safe-area padding. NOT_RUN. The simulator evidence in `spec/docs/evidence/ios/` is not a physical device.
-- [x] Native file-picker Escape check. On November 20, 2026 PST, Safari 27.2 on macOS 27.2.1 opened the live lab at deployment `a637054`. In **Your Choices**, Option-Tab reached **Import JSON** and Return opened the macOS file picker. Escape dismissed the picker, returned keyboard focus to **Import JSON**, and left the empty choices unchanged. No file was selected. [LOU-26](https://linear.app/louiscalata/issue/LOU-26).
+- [ ] Native file-picker Escape check. A November 20, 2026 Safari check is recorded in private issue LOU-26, but no public receipt or evidence file is available in this repository. The check is not publicly verifiable and is not counted as complete.
 
 ### Stage 2: one real pipeline, read-only
 
