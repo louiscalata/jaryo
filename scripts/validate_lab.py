@@ -84,10 +84,15 @@ if ext_path.exists():
         for k in ("bg", "text", "accent_identity", "selected_bg", "selected_fg"):
             if k not in t:
                 fail(f"{o['id']} missing token {k}")
-    # embedded-data must match extended
+    # The offline fallback must stay data-equivalent to the catalog.
     emb = (LAB / "data/embedded-data.js").read_text(encoding="utf-8")
-    if "F18.01" not in emb or "F19.01" not in emb:
-        fail("embedded-data.js missing F18/F19")
+    embedded_match = re.fullmatch(r"\s*window\.JARYO_LAB_DATA\s*=\s*(\{.*\})\s*;\s*", emb, re.S)
+    try:
+        embedded = json.loads(embedded_match.group(1)) if embedded_match else None
+    except json.JSONDecodeError:
+        embedded = None
+    if embedded != ext:
+        fail("embedded-data.js differs from curated-extended.json")
 else:
     warn("curated-extended.json absent: lab is original 85 only")
 
