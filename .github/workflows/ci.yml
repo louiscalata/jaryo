@@ -43,12 +43,14 @@ jobs:
           python3 scripts/test_check_assets.py
           python3 scripts/test_check_suite_token_differential.py
           python3 scripts/test_ci_spec_coverage.py
+          python3 scripts/test_validate_lab_embedded.py
           python3 scripts/check_assets.py
           node --check lab.js
           if [ -f lab-stages.js ]; then node --check lab-stages.js; fi
           node scripts/test_persistence_rules.mjs
           node scripts/test_smoke_cli.mjs
           node scripts/test_static_server.mjs
+          node scripts/test_jsdom_loader.mjs
           node scripts/test_focus_coverage.mjs
           node scripts/test_lab_dom.mjs
           node scripts/test_ci_runners.mjs
