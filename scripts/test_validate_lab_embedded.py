@@ -38,6 +38,7 @@ with tempfile.TemporaryDirectory(prefix="jaryo-embedded-validator-") as temp:
         text=True,
         check=False,
     )
-    if result.returncode == 0 or "embedded-data.js differs from curated-extended.json" not in result.stdout:
-        raise SystemExit("validator did not detect embedded catalog drift:\n" + result.stdout + result.stderr)
+    output = result.stdout + result.stderr
+    if result.returncode == 0 or "embedded-data.js differs from curated-extended.json" not in output:
+        raise SystemExit("validator did not detect embedded catalog drift:\n" + output)
 print("embedded-catalog-drift: PASS")
