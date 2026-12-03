@@ -246,7 +246,9 @@ ok(fs.readFileSync(outHtml, "utf8") === renderViewPage(view), "renderViewPage ma
     JSON.stringify({ event: "run-end", run: 1 }),
   ].join("\n") + "\n");
   const result = spawnSync(process.execPath, [cli, "connect", runs, "--manifest", mf, "--kind", "record"], { encoding: "utf8" });
-  ok(result.status === 0 && !result.stdout.includes("\u001b") && !/^OK\s+deploy/m.test(result.stdout),
+  ok(result.status === 0 && result.stdout.includes("FAILED   a  bad\\u001b[2J")
+    && result.stdout.includes("UNKNOWN  x\\u000aOK       deploy  not declared by the manifest")
+    && !result.stdout.includes("\u001b") && !/^OK\s+deploy/m.test(result.stdout),
     "summary escapes record-controlled newlines and terminal controls");
 }
 
