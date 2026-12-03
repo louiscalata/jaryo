@@ -1,10 +1,15 @@
 // Chromium forced-colors emulation. Not a Windows hardware test.
 // Usage: node forced-colors-smoke.mjs <labDir> <outJson>
-import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { runExpandedLayoutChecks } from "./expanded-layout.mjs";
 import { createStaticServer, listenLoopback } from "./static-server.mjs";
+
+if (process.platform === "darwin") {
+  console.error("Chromium browser checks run in hosted CI, not on the Mac.");
+  process.exit(1);
+}
+const { chromium } = await import("playwright");
 
 const [labDir, outJson] = process.argv.slice(2);
 if (!labDir || !outJson) {
