@@ -85,16 +85,16 @@ The DOM check requires jsdom; see [AGENTS.md](AGENTS.md#static-and-dom-checks) f
 Browser smoke and axe scripts live under `scripts/browser/` and need Playwright. Run browser checks on the hosted Linux runners; Mac checks stay browser-free (see [AGENTS.md](AGENTS.md#ci-and-browser-boundary)).
 The Chromium CI job also runs the smoke checks with the page's Content Security Policy enforced and fails on policy violations or CSP console errors.
 
-## Verification record
+## Verification scope
 
-Historical verification recorded 2026-11-09 in headless Chromium. Details: [VERIFICATION.md](VERIFICATION.md). These results do not establish a current-head pass. The 85-option catalog records and extended catalog are validated by the local checks below. Historical smoke, axe, and browser receipts apply only to the revisions and modes listed in [VERIFICATION.md](VERIFICATION.md) and [roadmap.md](roadmap.md); they are not current-head results.
+The local checks below validate source and jsdom behavior. They do not establish screen-reader or physical-device results. Browser checks run separately in CI; past browser receipts apply only to the revisions and configurations recorded in [VERIFICATION.md](VERIFICATION.md).
 
 ## Not yet tested
 
 - Real screen readers (VoiceOver, NVDA, TalkBack)
 - Real phones, cover screens, touch, OS zoom / text scaling
 - Real Safari on Apple hardware: NOT_RUN.
-- Firefox/WebKit engine identity and version are verified on `72f4e50` (push run `43667280382`) and PR head `d42ece7` (run `43665683075`): Playwright Firefox 132.0 and WebKit 18.2, 326/326 each (97-option click-through at 1280, 375 and 260; expanded layout also at 1920). Hosted `ubuntu-24.04` runs at #60 `3553372`, #61 `c9e56a6` and #62 `e868510` (push and pull-request each) logged the same identities, versions and 326/326 totals; see [the CI availability receipts](roadmap.md#ci-availability). That covers those heads only, and each later head needs its own run. The audited historical PC jobs logged Chromium twice; see [the browser identity correction](roadmap.md#browser-identity-correction).
+- Firefox/WebKit Playwright results apply only to the recorded revisions and browser builds in [VERIFICATION.md](VERIFICATION.md). They do not establish results for the current revision or real Safari.
 - Windows forced-colors on hardware: NOT_RUN. Chromium forced-colors emulation is configured in CI and does not establish hardware results.
 - Import through a real OS file picker (jsdom covers wiring)
 

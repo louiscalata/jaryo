@@ -140,8 +140,8 @@ per-step recovery, foreign results, restarts, heartbeat and clock isolation,
 credential redaction, private keys (including PGP blocks and orphan END
 markers), ordinary filenames and empty tails. The runner redacts its full
 output before keeping the last six lines, redacts every failure and review
-reason, and writes run files owner-only (LOU-56). Long near-match names and
-long blank runs finish within a generous time bound (LOU-89). Renderer checks also
+reason, and writes run files owner-only. Long near-match names and
+long blank runs finish within a generous time bound. Renderer checks also
 require credentials to be absent from the generated page source and the
 inspector DOM.
 
