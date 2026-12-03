@@ -17,11 +17,23 @@ function page(view) {
   if (r.status !== 0) throw new Error(r.stderr);
   return fs.readFileSync(out, "utf8");
 }
-function boot(html, errors) {
+function boot(html, errors, clock) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on("jsdomError", err => { if (errors) errors.push(err); else console.error(err); });
   const dom = new JSDOM(html, { virtualConsole, runScripts: "dangerously", pretendToBeVisual: true, url: "http://127.0.0.1/",
-    beforeParse(w) { w.HTMLDialogElement.prototype.showModal = function () { this.open = true; }; w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); }; } });
+    beforeParse(w) {
+      w.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+      w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
+      if (clock) {
+        clock.timeouts = [];
+        w.Date.now = () => clock.now;
+        w.setTimeout = (fn, delay, ...args) => {
+          const timer = { delay, cleared: false, run() { if (!timer.cleared) { timer.cleared = true; fn(...args); } } };
+          clock.timeouts.push(timer); return timer;
+        };
+        w.clearTimeout = timer => { if (timer) timer.cleared = true; };
+      }
+    } });
   return dom.window;
 }
 
@@ -127,6 +139,54 @@ ok(stale.steps[0].state === "RUNNING", "(setup) a fresh record shows RUNNING");
 stale.generatedAt = new Date(Date.now() - 10 * 60000).toISOString();
 const w4 = boot(page(stale)).document;
 ok(/UNKNOWN/.test(w4.querySelector(".step .chip").textContent) && /older than 2 minutes/.test(w4.querySelector(".step").getAttribute("aria-label")), "an old snapshot never shows RUNNING");
+ok(!/running/i.test(w4.getElementById("runline").textContent) && /unknown/i.test(w4.getElementById("runline").textContent),
+  "an old snapshot does not keep saying that its run is running");
+
+const liveClock = { now: Date.now() };
+const liveView = buildView({ ...man, declares: { ...man.declares, heartbeat: { intervalMs: 5000, staleAfterMs: 30000 } }, steps: [{ id: "s1", name: "S1", needs: [] }] },
+  [{ event: "run-start", run: 1, ts: new Date(liveClock.now).toISOString() }, { step: "s1", event: "step-start", ts: new Date(liveClock.now).toISOString() }].map(x => JSON.stringify(x)).join("\n"), liveClock.now);
+const liveWindow = boot(page(liveView), null, liveClock), liveButton = liveWindow.document.querySelector(".step");
+ok(/\[RUNNING\]/.test(liveButton.querySelector(".chip").textContent), "an open fresh snapshot initially shows RUNNING");
+liveClock.now += 120001;
+const expiryTimer = liveClock.timeouts.find(timer => timer.delay === 120001 && !timer.cleared);
+ok(!!expiryTimer, "an open RUNNING snapshot schedules its two-minute expiry");
+if (expiryTimer) expiryTimer.run();
+ok(/\[UNKNOWN\]/.test(liveButton.querySelector(".chip").textContent)
+  && /older than 2 minutes/.test(liveButton.getAttribute("aria-label"))
+  && /unknown/i.test(liveWindow.document.getElementById("runline").textContent),
+  "an open snapshot expires RUNNING after the two-minute limit");
+liveWindow.close();
+
+const visibleClock = { now: Date.now() };
+const visibleView = buildView({ ...man, declares: { ...man.declares, heartbeat: { intervalMs: 5000, staleAfterMs: 30000 } }, steps: [{ id: "s1", name: "S1", needs: [] }] },
+  [{ event: "run-start", run: 1, ts: new Date(visibleClock.now).toISOString() }, { step: "s1", event: "step-start", ts: new Date(visibleClock.now).toISOString() }].map(x => JSON.stringify(x)).join("\n"), visibleClock.now);
+const visibleWindow = boot(page(visibleView), null, visibleClock), visibleButton = visibleWindow.document.querySelector(".step");
+Object.defineProperty(visibleWindow.document, "visibilityState", { configurable: true, value: "hidden" });
+visibleClock.now += 120001;
+Object.defineProperty(visibleWindow.document, "visibilityState", { configurable: true, value: "visible" });
+visibleWindow.document.dispatchEvent(new visibleWindow.Event("visibilitychange"));
+ok(/\[UNKNOWN\]/.test(visibleButton.querySelector(".chip").textContent)
+  && /unknown/i.test(visibleWindow.document.getElementById("runline").textContent),
+  "a page that becomes visible after expiry refreshes its RUNNING state");
+visibleWindow.close();
+
+const duplicateView = buildView({ id: "duplicates", name: "Duplicates", declares: { actions: ["run"] }, steps: [
+  { id: "a", name: "First duplicate", needs: [] }, { id: "a", name: "Second duplicate", needs: [] },
+] }, "", Date.now());
+const duplicateWindow = boot(page(duplicateView)), duplicateButtons = [...duplicateWindow.document.querySelectorAll(".step")];
+duplicateButtons[0].click();
+ok(duplicateButtons[0].getAttribute("aria-pressed") === "true" && duplicateButtons[1].getAttribute("aria-pressed") === "false"
+  && duplicateWindow.document.querySelector("#insp h2").textContent === "First duplicate",
+  "duplicate step IDs keep selection and inspector on the clicked row");
+duplicateWindow.close();
+
+const emptyIdView = buildView({ id: "empty-id", name: "Empty ID", declares: { actions: ["run"] }, steps: [] },
+  [{ event: "run-start", run: 1, ts: new Date().toISOString() }, { step: "", status: "ok", run: 1 }, { event: "run-end", run: 1 }].map(x => JSON.stringify(x)).join("\n"), Date.now());
+const emptyIdWindow = boot(page(emptyIdView)), emptyIdButton = emptyIdWindow.document.querySelector(".step");
+emptyIdButton.click();
+ok(emptyIdButton.getAttribute("aria-pressed") === "true" && emptyIdWindow.document.querySelector("#insp h2").textContent === "Undiscovered step",
+  "an empty record step ID remains selectable in the inspector");
+emptyIdWindow.close();
 const warned = buildView(man, rec + "\n{broken", Date.now());
 ok(/Record problem/.test(boot(page(warned)).document.getElementById("warn").textContent), "record warnings are shown prominently");
 
