@@ -9,6 +9,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+baseline = subprocess.run(
+    [sys.executable, str(ROOT / "scripts/validate_lab.py")],
+    cwd=ROOT,
+    capture_output=True,
+    text=True,
+    check=False,
+)
+if baseline.returncode != 0:
+    raise SystemExit("baseline validator must pass before applying the drift mutation:\n" + baseline.stdout + baseline.stderr)
+
 with tempfile.TemporaryDirectory(prefix="jaryo-embedded-validator-") as temp:
     repo = Path(temp) / "jaryo"
     shutil.copytree(
