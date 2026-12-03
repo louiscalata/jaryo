@@ -2,7 +2,7 @@
 
 Canonical roadmap for this repository.
 
-The first section is the project's goal and its staged plan. The sections after it track the lab's CI, persistence and browser evidence. A box is ticked only where a public receipt (a merged PR, a file in this repository or a CI job) is cited next to it. Stages have no target dates; dated entries record when work or evidence was completed, and each stage starts when the one before it passes.
+The first section is the project's goal and its staged plan. The sections after it track the lab's CI, persistence and browser evidence. A box is ticked only where a public receipt (a merged PR, a file in this repository or a CI job) is cited next to it. Stages have no target dates; dated entries record when work or evidence was completed. Each stage starts when the one before it passes.
 
 ## Project goal: an interface over a pipeline you already run
 
@@ -10,7 +10,7 @@ Jaryo is meant to read what a pipeline already declares (steps, inputs, runs, lo
 
 ### Stage 0: publish the design source
 
-- [x] The spec, reference screens, adaptor and tests live in this repository under `spec/` (spec section 10, decision 5, status 2026-11-13).
+- [x] The spec, reference screens, adaptor and tests live in this repository under [`spec/`](spec/).
 
 ### Stage 1: close the checks that need no backend
 
