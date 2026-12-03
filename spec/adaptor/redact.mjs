@@ -28,6 +28,7 @@ export function redactText(text) {
     .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[REDACTED PRIVATE KEY]");
   return redactOrphanKeyEnds(blocks)
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9+/_=.-]+/gi, "$1 [REDACTED]")
+    .replace(/(\bAuthorization\s*:\s*)([^\r\n]+)/gi, "$1[REDACTED]")
     .replace(/([a-z][a-z\d+.-]{0,31}:\/\/)([^\s]*)/gi, (url, prefix, rest) => {
       const boundary = rest.search(/[/?#]/u);
       const authority = boundary < 0 ? rest : rest.slice(0, boundary);
