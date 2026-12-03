@@ -2,6 +2,8 @@
 
 Jaryo is a work-in-progress interface design lab for comparing layouts, typography, and controls, saving choices in your browser, and exporting preferences. Its studies cover monochrome, color, and red accents. The repository includes a design-token file and a read-only CLI that runs from a clone; no package has been published.
 
+Jaryo is not published to npm or PyPI. Use the [Jaryo GitHub repository](https://github.com/louiscalata/jaryo); verify the owner before installing packages with a matching name.
+
 **Status:** a static lab and design-token export are available; the interface is a work in progress and its choices do not update the related projects. [Website](https://fortheloveof.studio/code/jaryo/) · [Releases](https://github.com/louiscalata/jaryo/releases) (none published).
 
 ```sh
