@@ -165,6 +165,7 @@ export function suite({ buildView, readRecord }) {
   test("redacts an opaque token in URL userinfo and preserves its host and path", () => {
     assert.deepEqual(tailView(["https://abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr@dev.azure.com/org/repo"]),
       ["https://[REDACTED]@dev.azure.com/org/repo"]);
+    assert.deepEqual(tailView(["https://user:secret@example.test"]), ["https://[REDACTED]@example.test"]);
   });
   test("redacts userinfo in each URL on a line", () => {
     assert.deepEqual(tailView(["https://user:secret@example.test https://abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr@host.test"]),
@@ -179,6 +180,11 @@ export function suite({ buildView, readRecord }) {
     assert.deepEqual(tailView(["PASSWORD=ab;cd"]), ["PASSWORD=[REDACTED]"]);
     assert.deepEqual(tailView(["PASSWORD=ab,"]), ["PASSWORD=[REDACTED]"]);
     assert.deepEqual(tailView(["PASSWORD=ab;"]), ["PASSWORD=[REDACTED]"]);
+    assert.deepEqual(tailView(["PASSWORD=ab,cd,next=visible"]), ["PASSWORD=[REDACTED]"]);
+  });
+  test("redacts quoted assigned values containing spaces", () => {
+    assert.deepEqual(tailView(["PASSWORD=\"first second\""]), ["PASSWORD=[REDACTED]"]);
+    assert.deepEqual(tailView(["PASSWORD='first second'"]), ["PASSWORD=[REDACTED]"]);
   });
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
