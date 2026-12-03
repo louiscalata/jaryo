@@ -4,6 +4,16 @@ Jaryo is a work-in-progress interface design lab for comparing layouts, typograp
 
 Jaryo is not published to npm or PyPI. Use the [Jaryo GitHub repository](https://github.com/louiscalata/jaryo); verify the owner before installing packages with a matching name.
 
+**Status:** a static lab and design-token export are available; the interface is a work in progress and its choices do not update the related projects. [Website](https://fortheloveof.studio/code/jaryo/) · [Releases](https://github.com/louiscalata/jaryo/releases) (none published).
+
+```sh
+git clone https://github.com/louiscalata/jaryo.git
+cd jaryo
+python3 -m http.server 8765
+```
+
+Open `http://127.0.0.1:8765/`. See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE); the repository has no `SECURITY.md`.
+
 The lab explores interface ideas for [AGIW Suite](https://github.com/louiscalata/agiw-suite), [Old Phone OS](https://github.com/louiscalata/old-phone-os), and [Nisi](https://github.com/louiscalata/nisi). Choosing an option here does not change those projects.
 
 Live lab: [louiscalata.github.io/jaryo](https://louiscalata.github.io/jaryo/) · Project page: [fortheloveof.studio/code/jaryo](https://fortheloveof.studio/code/jaryo/)
