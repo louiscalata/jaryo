@@ -161,7 +161,9 @@ const visibleClock = { now: Date.now() };
 const visibleView = buildView({ ...man, declares: { ...man.declares, heartbeat: { intervalMs: 5000, staleAfterMs: 30000 } }, steps: [{ id: "s1", name: "S1", needs: [] }] },
   [{ event: "run-start", run: 1, ts: new Date(visibleClock.now).toISOString() }, { step: "s1", event: "step-start", ts: new Date(visibleClock.now).toISOString() }].map(x => JSON.stringify(x)).join("\n"), visibleClock.now);
 const visibleWindow = boot(page(visibleView), null, visibleClock), visibleButton = visibleWindow.document.querySelector(".step");
+Object.defineProperty(visibleWindow.document, "visibilityState", { configurable: true, value: "hidden" });
 visibleClock.now += 120001;
+Object.defineProperty(visibleWindow.document, "visibilityState", { configurable: true, value: "visible" });
 visibleWindow.document.dispatchEvent(new visibleWindow.Event("visibilitychange"));
 ok(/\[UNKNOWN\]/.test(visibleButton.querySelector(".chip").textContent)
   && /unknown/i.test(visibleWindow.document.getElementById("runline").textContent),
