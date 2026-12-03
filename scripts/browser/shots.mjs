@@ -1,6 +1,10 @@
 // Usage: node shots.mjs <labDir> <outDir>. Captures the running page over HTTP in light and dark at 260, 375, and 1280px.
-import { chromium } from "playwright";
 import fs from "node:fs"; import path from "node:path"; import { createStaticServer, listenLoopback } from "./static-server.mjs";
+if (process.platform === "darwin") {
+  console.error("Chromium browser checks run in hosted CI, not on the Mac.");
+  process.exit(1);
+}
+const { chromium } = await import("playwright");
 const [labDir, outDir] = process.argv.slice(2);
 const server = createStaticServer(labDir); await listenLoopback(server);
 fs.mkdirSync(outDir, { recursive: true });
