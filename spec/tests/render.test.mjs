@@ -27,8 +27,11 @@ function boot(html, errors, clock) {
       if (clock) {
         clock.timeouts = [];
         w.Date.now = () => clock.now;
-        const setTimeout = w.setTimeout.bind(w);
-        w.setTimeout = (fn, delay, ...args) => { clock.timeouts.push({ fn, delay }); return setTimeout(fn, delay, ...args); };
+        w.setTimeout = (fn, delay, ...args) => {
+          const timer = { delay, cleared: false, run() { if (!timer.cleared) { timer.cleared = true; fn(...args); } } };
+          clock.timeouts.push(timer); return timer;
+        };
+        w.clearTimeout = timer => { if (timer) timer.cleared = true; };
       }
     } });
   return dom.window;
@@ -145,7 +148,9 @@ const liveView = buildView({ ...man, declares: { ...man.declares, heartbeat: { i
 const liveWindow = boot(page(liveView), null, liveClock), liveButton = liveWindow.document.querySelector(".step");
 ok(/\[RUNNING\]/.test(liveButton.querySelector(".chip").textContent), "an open fresh snapshot initially shows RUNNING");
 liveClock.now += 120001;
-liveClock.timeouts[0]?.fn();
+const expiryTimer = liveClock.timeouts.find(timer => timer.delay === 120001 && !timer.cleared);
+ok(!!expiryTimer, "an open RUNNING snapshot schedules its two-minute expiry");
+if (expiryTimer) expiryTimer.run();
 ok(/\[UNKNOWN\]/.test(liveButton.querySelector(".chip").textContent)
   && /older than 2 minutes/.test(liveButton.getAttribute("aria-label"))
   && /unknown/i.test(liveWindow.document.getElementById("runline").textContent),
