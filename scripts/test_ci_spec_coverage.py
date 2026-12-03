@@ -7,11 +7,7 @@ try:
     run_block = spec_step.split("        run: |\n", 1)[1]
 except IndexError as error:
     raise SystemExit("could not locate the Spec checks run block") from error
-commands = {
-    line.strip()
-    for line in run_block.splitlines()
-    if line.strip() and not line.lstrip().startswith("#")
-}
+commands = {line.strip() for line in run_block.splitlines() if line.strip() and not line.lstrip().startswith("#")}
 required = (
     "node tests/hash-coverage.test.mjs",
     "node tests/generated-view.test.mjs",
