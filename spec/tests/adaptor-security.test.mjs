@@ -166,6 +166,10 @@ export function suite({ buildView, readRecord }) {
     assert.deepEqual(tailView(["https://abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr@dev.azure.com/org/repo"]),
       ["https://[REDACTED]@dev.azure.com/org/repo"]);
   });
+  test("redacts userinfo in each URL on a line", () => {
+    assert.deepEqual(tailView(["https://user:secret@example.test https://abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqr@host.test"]),
+      ["https://[REDACTED]@example.test https://[REDACTED]@host.test"]);
+  });
   test("redacts URL text with multiple at signs when raw userinfo delimiters are ambiguous", () => {
     assert.deepEqual(tailView(["postgres://app:p@ss/w0rd@db/x"]), ["postgres://[REDACTED]"]);
     assert.deepEqual(tailView(["postgres://user:pa@ss@db/x"]), ["postgres://[REDACTED]"]);
