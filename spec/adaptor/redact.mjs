@@ -29,7 +29,20 @@ export function redactText(text) {
   return redactOrphanKeyEnds(blocks)
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9+/_=.-]+/gi, "$1 [REDACTED]")
     .replace(/(\bAuthorization\s*:\s*)([^\r\n]+)/gi, "$1[REDACTED]")
-    .replace(/([a-z][a-z\d+.-]{0,31}:\/\/)[^\s/]*@/gi, "$1[REDACTED]@")
+    .replace(/([a-z][a-z\d+.-]{0,31}:\/\/)([^\s]*)/gi, (url, prefix, rest) => {
+      const boundary = rest.search(/[/?#]/u);
+      const authority = boundary < 0 ? rest : rest.slice(0, boundary);
+      const at = authority.lastIndexOf("@");
+      if (at < 0) return url;
+      if (authority.indexOf("@") !== at) return prefix + "[REDACTED]";
+      const pathEnd = rest.slice(boundary).search(/[?#]/u);
+      const urlPath = boundary >= 0 && rest[boundary] === "/"
+        ? rest.slice(boundary, pathEnd < 0 ? undefined : boundary + pathEnd)
+        : "";
+      // An @ in the path makes raw userinfo delimiters ambiguous; hide the URL token but retain query text.
+      if (urlPath.includes("@")) return prefix + "[REDACTED]";
+      return prefix + "[REDACTED]@" + rest.slice(at + 1);
+    })
     .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s]+)/gi, "$1[REDACTED]")
     .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, "[REDACTED]");
 }
