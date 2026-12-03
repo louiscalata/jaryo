@@ -157,6 +157,17 @@ ok(/\[UNKNOWN\]/.test(liveButton.querySelector(".chip").textContent)
   "an open snapshot expires RUNNING after the two-minute limit");
 liveWindow.close();
 
+const visibleClock = { now: Date.now() };
+const visibleView = buildView({ ...man, declares: { ...man.declares, heartbeat: { intervalMs: 5000, staleAfterMs: 30000 } }, steps: [{ id: "s1", name: "S1", needs: [] }] },
+  [{ event: "run-start", run: 1, ts: new Date(visibleClock.now).toISOString() }, { step: "s1", event: "step-start", ts: new Date(visibleClock.now).toISOString() }].map(x => JSON.stringify(x)).join("\n"), visibleClock.now);
+const visibleWindow = boot(page(visibleView), null, visibleClock), visibleButton = visibleWindow.document.querySelector(".step");
+visibleClock.now += 120001;
+visibleWindow.document.dispatchEvent(new visibleWindow.Event("visibilitychange"));
+ok(/\[UNKNOWN\]/.test(visibleButton.querySelector(".chip").textContent)
+  && /unknown/i.test(visibleWindow.document.getElementById("runline").textContent),
+  "a page that becomes visible after expiry refreshes its RUNNING state");
+visibleWindow.close();
+
 const duplicateView = buildView({ id: "duplicates", name: "Duplicates", declares: { actions: ["run"] }, steps: [
   { id: "a", name: "First duplicate", needs: [] }, { id: "a", name: "Second duplicate", needs: [] },
 ] }, "", Date.now());
