@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { buildView, latestRecordFile } from "../adaptor/jaryo-adaptor.mjs";
 import { renderViewPage } from "../adaptor/build-view-page.mjs";
+import { main as cliMain } from "../adaptor/jaryo-cli.mjs";
 
 let n = 0, failed = 0; const ok = (c, m) => { n++; if (!c) { failed++; console.log("FAIL", m); } else console.log("PASS", m); };
 
@@ -192,6 +193,63 @@ ok(fs.readFileSync(outHtml, "utf8") === renderViewPage(view), "renderViewPage ma
   ok(result.status === 2 && result.stderr.includes("Cannot overwrite the manifest or an input file. Choose a separate output path.") &&
     fs.readFileSync(source).equals(bytes) && fs.readFileSync(output).equals(bytes),
     "a hard link to the selected record-directory JSONL input is refused and both paths stay unchanged");
+}
+
+// Dot-dot-prefixed names remain inside the protected target folder.
+{
+  const runs = path.join(tmp, "dotdot-runs"), mf = path.join(tmp, "dotdot-manifest.json");
+  fs.mkdirSync(runs);
+  fs.writeFileSync(mf, JSON.stringify({ id: "dotdot", name: "Dotdot", steps: [{ id: "a", name: "A", needs: [] }] }));
+  const output = path.join(runs, "..view.html");
+  const result = spawnSync(process.execPath,
+    [cli, "connect", runs, "--manifest", mf, "--kind", "record", "--out", output], { encoding: "utf8" });
+  ok(result.status === 2 && result.stderr.includes("Output path is inside the target folder") && !fs.existsSync(output),
+    "an output filename beginning with two dots is still rejected inside the target folder");
+}
+
+// A pathname swapped to a protected hard link after validation must not be truncated.
+{
+  const raceDir = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-force-race-"));
+  const inputDir = path.join(raceDir, "inputs"); fs.mkdirSync(inputDir);
+  const raceJournal = path.join(inputDir, "journal.jsonl"), raceManifest = path.join(inputDir, "manifest.json");
+  const output = path.join(raceDir, "view.html");
+  fs.copyFileSync(journal, raceJournal); fs.copyFileSync(manifest, raceManifest);
+  fs.writeFileSync(output, "original output");
+  const canonicalOutput = fs.realpathSync(output), manifestBefore = fs.readFileSync(raceManifest);
+  const realOpenSync = fs.openSync, realWriteFileSync = fs.writeFileSync;
+  let swapped = false;
+  const swapAtOutput = file => {
+    if (!swapped && path.resolve(String(file)) === canonicalOutput) {
+      swapped = true;
+      fs.unlinkSync(output);
+      fs.linkSync(raceManifest, output);
+    }
+  };
+  fs.openSync = function (file, ...args) { swapAtOutput(file); return realOpenSync.call(fs, file, ...args); };
+  fs.writeFileSync = function (file, ...args) { swapAtOutput(file); return realWriteFileSync.call(fs, file, ...args); };
+  let result;
+  try { result = cliMain(["connect", raceJournal, "--manifest", raceManifest, "--out", output, "--force"]); }
+  finally { fs.openSync = realOpenSync; fs.writeFileSync = realWriteFileSync; }
+  ok(swapped && result !== 0 && fs.readFileSync(raceManifest).equals(manifestBefore),
+    "forced output refuses a protected hard link swapped in after validation");
+}
+
+// Record-controlled text in a terminal summary cannot forge lines or emit control sequences.
+{
+  const runs = path.join(tmp, "summary-hostile-runs"), mf = path.join(tmp, "summary-hostile-manifest.json");
+  fs.mkdirSync(runs);
+  fs.writeFileSync(mf, JSON.stringify({ id: "summary", name: "Summary", steps: [{ id: "a", name: "A", needs: [] }] }));
+  fs.writeFileSync(path.join(runs, "run-0001.jsonl"), [
+    JSON.stringify({ event: "run-start", run: 1, ts: "2026-11-08T03:47:59.412Z" }),
+    JSON.stringify({ step: "x\nOK       deploy", status: "ok", run: 1 }),
+    JSON.stringify({ step: "a", status: "failed", exit: 1, reason: "bad\u001b[2J", run: 1 }),
+    JSON.stringify({ event: "run-end", run: 1 }),
+  ].join("\n") + "\n");
+  const result = spawnSync(process.execPath, [cli, "connect", runs, "--manifest", mf, "--kind", "record"], { encoding: "utf8" });
+  ok(result.status === 0 && result.stdout.includes("FAILED   a  bad\\u001b[2J")
+    && result.stdout.includes("UNKNOWN  x\\u000aOK       deploy  not declared by the manifest")
+    && !result.stdout.includes("\u001b") && !/^OK\s+deploy/m.test(result.stdout),
+    "summary escapes record-controlled newlines and terminal controls");
 }
 
 // Flag validation: conflicting output modes, unknown flags, per-command help
