@@ -17,19 +17,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LAB = path.join(__dirname, "..");
 const require = createRequire(import.meta.url);
 function loadJsdom() {
-  const candidates = [
-    process.env.JARYO_JSDOM_PATH,
-    "/tmp/jsdom-install/node_modules/jsdom",
-    path.join(LAB, ".test-deps/node_modules/jsdom"),
-    "jsdom",
-  ].filter(Boolean);
-  for (const c of candidates) {
-    try { return require(c); } catch (_) {}
-  }
-  return null;
+  const candidate = process.env.JARYO_JSDOM_PATH || path.join(LAB, ".test-deps/node_modules/jsdom");
+  const resolved = require.resolve(candidate);
+  const mod = require(resolved);
+  const version = JSON.parse(fs.readFileSync(path.resolve(path.dirname(resolved), "../package.json"), "utf8")).version;
+  if (version !== "26.1.0") throw new Error(`jsdom 26.1.0 is required; found ${version}`);
+  return mod;
 }
 const jsdomMod = loadJsdom();
-const JSDOM = jsdomMod ? jsdomMod.JSDOM : null;
+const JSDOM = jsdomMod.JSDOM;
 
 const html = fs.readFileSync(path.join(LAB, "index.html"), "utf8");
 const labJs = fs.readFileSync(path.join(LAB, "lab.js"), "utf8");
@@ -64,11 +60,6 @@ const curated = JSON.parse(fs.readFileSync(path.join(LAB, "data/curated-85.json"
   assert.match(labJs, /addEventListener\("click", downloadRecoveryRaw\)/);
   assert.match(labJs, /jaryo-lab-recovery-raw\.json/);
   console.log("source-a11y-reset-recovery: PASS");
-}
-
-if (!JSDOM) {
-  console.error("dom-tests: FAIL (jsdom is not installed)");
-  process.exit(1);
 }
 
 function bootDom() {
