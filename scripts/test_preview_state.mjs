@@ -8,12 +8,11 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
-const candidates = [process.env.JARYO_JSDOM_PATH, "/tmp/jsdom-install/node_modules/jsdom", path.join(root, ".test-deps/node_modules/jsdom"), "jsdom"].filter(Boolean);
-let JSDOM;
-for (const candidate of candidates) {
-  try { ({ JSDOM } = require(candidate)); break; } catch (_) {}
-}
-if (!JSDOM) throw new Error("jsdom is not installed");
+const candidate = process.env.JARYO_JSDOM_PATH || path.join(root, ".test-deps/node_modules/jsdom");
+const resolved = require.resolve(candidate);
+const { JSDOM } = require(resolved);
+const jsdomVersion = JSON.parse(fs.readFileSync(path.resolve(path.dirname(resolved), "../package.json"), "utf8")).version;
+if (jsdomVersion !== "26.1.0") throw new Error(`jsdom 26.1.0 is required; found ${jsdomVersion}`);
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const lab = fs.readFileSync(path.join(root, "lab.js"), "utf8");
 const stages = fs.readFileSync(path.join(root, "lab-stages.js"), "utf8");
