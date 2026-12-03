@@ -34,8 +34,12 @@ export function redactText(text) {
       const at = authority.lastIndexOf("@");
       if (at < 0) return url;
       if (authority.indexOf("@") !== at) return prefix + "[REDACTED]";
-      // An additional @ after the authority makes raw userinfo/path delimiters ambiguous; hide the URL token.
-      if (boundary >= 0 && rest.slice(boundary).includes("@")) return prefix + "[REDACTED]";
+      const pathEnd = rest.slice(boundary).search(/[?#]/u);
+      const urlPath = boundary >= 0 && rest[boundary] === "/"
+        ? rest.slice(boundary, pathEnd < 0 ? undefined : boundary + pathEnd)
+        : "";
+      // An @ in the path makes raw userinfo delimiters ambiguous; hide the URL token but retain query text.
+      if (urlPath.includes("@")) return prefix + "[REDACTED]";
       return prefix + "[REDACTED]@" + rest.slice(at + 1);
     })
     .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s]+)/gi, "$1[REDACTED]")

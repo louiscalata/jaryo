@@ -173,12 +173,18 @@ export function suite({ buildView, readRecord }) {
   test("redacts comma and semicolon separated assignment values completely", () => {
     assert.deepEqual(tailView(["PASSWORD=ab,cd"]), ["PASSWORD=[REDACTED]"]);
     assert.deepEqual(tailView(["PASSWORD=ab;cd"]), ["PASSWORD=[REDACTED]"]);
+    assert.deepEqual(tailView(["PASSWORD=ab,"]), ["PASSWORD=[REDACTED]"]);
+    assert.deepEqual(tailView(["PASSWORD=ab;"]), ["PASSWORD=[REDACTED]"]);
   });
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
   });
   test("a URL with userinfo and an at sign in its path is fully redacted", () => {
     assert.deepEqual(tailView(["https://user:password@example.test/path@segment"]), ["https://[REDACTED]"]);
+  });
+  test("an at sign in a URL query does not hide the rest of the URL", () => {
+    assert.deepEqual(tailView(["https://user:secret@example.test/?email=a@b.com"]),
+      ["https://[REDACTED]@example.test/?email=a@b.com"]);
   });
   for (const [name, text, secret] of credentials) test(`redacts ${name} before emitting view`, () => {
     const tail = tailView(["ordinary output", text]);
