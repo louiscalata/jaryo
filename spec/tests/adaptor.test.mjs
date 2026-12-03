@@ -383,6 +383,23 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   ck("runner: a step that writes more than 1 MiB to one stream is failed with ENOBUFS and stopped", loud.status === "failed" && /ENOBUFS/.test(loud.reason || "") && loud.ms < 1900);
   ck("runner: a step just under 1 MiB is still ok", fits.status === "ok" && fits.tail.includes("end"));
 
+  const failedManifest = path.join(tmp, "failed-step.json"), failedRuns = path.join(tmp, "failed-step-runs");
+  fs.writeFileSync(failedManifest, JSON.stringify({ id: "failure", steps: [
+    { id: "bad", needs: [], cmd: [process.execPath, "-e", "process.exit(3)"] },
+  ] }));
+  const failedRun = spawnSync(process.execPath, [path.join(root, "pipeline/run.mjs"), "--manifest", failedManifest, "--runs-dir", failedRuns, "--cwd", tmp], { encoding: "utf8" });
+  const failedRecord = fs.readFileSync(path.join(failedRuns, "run-0001.jsonl"), "utf8").trim().split("\n").map(JSON.parse).find(row => row.step === "bad" && row.status);
+  ck("runner: failed step exits nonzero while recording its result", failedRun.status !== 0 && failedRecord?.status === "failed" && failedRecord.exit === 3);
+
+  const hugeRuns = path.join(tmp, "huge-runs"), hugeManifest = path.join(tmp, "huge-manifest.json");
+  fs.mkdirSync(hugeRuns);
+  fs.writeFileSync(path.join(hugeRuns, "run-9007199254740992.jsonl"), "");
+  fs.writeFileSync(hugeManifest, JSON.stringify({ id: "huge", steps: [
+    { id: "ok", needs: [], cmd: [process.execPath, "-e", "process.exit(0)"] },
+  ] }));
+  const hugeRun = spawnSync(process.execPath, [path.join(root, "pipeline/run.mjs"), "--manifest", hugeManifest, "--runs-dir", hugeRuns, "--cwd", tmp], { encoding: "utf8" });
+  ck("runner: allocates a run number above 2^53", hugeRun.status === 0 && fs.existsSync(path.join(hugeRuns, "run-9007199254740993.jsonl")));
+
   // A command that ignores SIGTERM must still be stopped after an output-cap failure.
   if (process.platform === "win32") console.log("SKIP runner: ignored SIGTERM termination path (signal handlers differ on win32)");
   else {
@@ -393,7 +410,7 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
     const sfile = path.join(sruns, "run-0001.jsonl");
     const srecs = fs.existsSync(sfile) ? fs.readFileSync(sfile, "utf8").trim().split("\n").map(x => JSON.parse(x)) : [];
     const loudStop = srecs.find(r => r.step === "loud" && r.status);
-    ck("runner: an over-limit child that ignores SIGTERM is force-stopped promptly", stopped.status === 0 && !stopped.error && loudStop?.status === "failed" && /ENOBUFS/.test(loudStop.reason || "") && loudStop.ms < 1800);
+    ck("runner: an over-limit child that ignores SIGTERM is force-stopped promptly", stopped.status !== 0 && !stopped.error && loudStop?.status === "failed" && /ENOBUFS/.test(loudStop.reason || "") && loudStop.ms < 1800);
   }
 
   // Redaction happens before the tail window: a key whose BEGIN line falls outside the last six lines must not leak.
@@ -488,6 +505,37 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
       && termStep?.status === "failed" && termStep.exit === null && termStep.reason === "killed by SIGTERM"
       && afterStep?.status === "blocked" && afterStep.reason === "runner interrupted by SIGTERM"
       && !termRecords.some(r => r.step === "after" && r.event === "step-start") && termRecords.at(-1)?.event === "run-end");
+
+    const forcePid = path.join(tmp, "force.pid"), forceManifest = path.join(tmp, "force.json"), forceRuns = path.join(tmp, "force-runs");
+    const forceChild = `require('node:fs').writeFileSync(${JSON.stringify(forcePid)}, String(process.pid)); process.on('SIGINT', () => {}); process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);`;
+    fs.writeFileSync(forceManifest, JSON.stringify({ id: "force", steps: [{ id: "stubborn", needs: [], cmd: [process.execPath, "-e", forceChild] }] }));
+    const forceRunner = spawn(process.execPath, [path.join(root, "pipeline/run.mjs"), "--manifest", forceManifest, "--runs-dir", forceRuns, "--cwd", tmp], { stdio: "ignore" });
+    for (let i = 0; i < 100 && !fs.existsSync(forcePid); i++) await delay(20);
+    const forcePidReady = fs.existsSync(forcePid);
+    const forceStepPid = forcePidReady ? Number(fs.readFileSync(forcePid, "utf8")) : null;
+    let forceCloseResult;
+    const forceClosed = new Promise(resolve => forceRunner.once("close", (code, signal) => {
+      forceCloseResult = { code, signal };
+      resolve();
+    }));
+    if (forcePidReady) {
+      forceRunner.kill("SIGINT");
+      await delay(50);
+      forceRunner.kill("SIGINT");
+    } else forceRunner.kill("SIGKILL");
+    const forceTimedOut = await Promise.race([forceClosed.then(() => false), delay(3000).then(() => true)]);
+    if (forceTimedOut) {
+      try { if (forceStepPid) process.kill(-forceStepPid, "SIGKILL"); } catch {}
+      try { forceRunner.kill("SIGKILL"); } catch {}
+      await Promise.race([forceClosed, delay(1000)]);
+    }
+    const forceFile = path.join(forceRuns, "run-0001.jsonl");
+    const forceRecord = fs.existsSync(forceFile) ? fs.readFileSync(forceFile, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
+    const forceResult = forceRecord.find(row => row.step === "stubborn" && row.status);
+    const forceTerminalRows = forceRecord.filter(row => row.step === "stubborn" && row.status);
+    ck("runner: second SIGINT kills the detached step and ends the journal", forcePidReady && !forceTimedOut
+      && forceCloseResult?.code === 130 && stoppedAtClose(forceStepPid) && forceResult?.status === "failed"
+      && forceResult.reason === "killed by SIGKILL" && forceTerminalRows.length === 1 && forceRecord.at(-1)?.event === "run-end");
   }
 
   // Both CLIs from a checkout whose path has a space: the adaptor prints the view, the runner finds its default manifest.

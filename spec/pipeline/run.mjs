@@ -20,7 +20,8 @@ if (process.platform !== "win32") fs.chmodSync(dir, 0o700);
 // New file number = highest existing number + 1, created exclusively so two runners never share a file.
 let n, fd, file;
 for (let tries = 0; tries < 20; tries++) {
-  n = Math.max(0, ...fs.readdirSync(dir).map(f => /^run-(\d+)\.jsonl$/.exec(f)).filter(Boolean).map(m => parseInt(m[1], 10))) + 1;
+  n = fs.readdirSync(dir).map(f => /^run-(\d+)\.jsonl$/.exec(f)).filter(Boolean)
+    .reduce((max, m) => { const value = BigInt(m[1]); return value > max ? value : max; }, 0n) + 1n;
   file = path.join(dir, `run-${String(n).padStart(4, "0")}.jsonl`);
   try { fd = fs.openSync(file, "wx", 0o600); break; } catch (e) { if (e.code !== "EEXIST") throw e; }
 }
@@ -30,7 +31,7 @@ let journalWriteError = null;
 const emit = o => {
   if (journalWriteError) return false;
   try {
-    fs.writeSync(fd, JSON.stringify({ run: n, ts: new Date().toISOString(), ...o,
+    fs.writeSync(fd, JSON.stringify({ run: n <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(n) : String(n), ts: new Date().toISOString(), ...o,
       ...(typeof o.reason === "string" ? { reason: redactText(o.reason) } : {}) }) + "\n");
     return true;
   } catch (error) {
@@ -49,9 +50,10 @@ const beatMs = hb && typeof hb === "object" && Number.isInteger(hb.intervalMs) &
 const MAX_BUFFER = 1024 * 1024;
 let interrupted = null;
 let currentSignalHandler = null;
+let currentForceKillHandler = null;
 
 // Run one command; resolves like spawnSync's result (status, signal, error, stdout, stderr).
-const runCmd = (cmd, beat) => new Promise(resolve => {
+const runCmd = (cmd, beat, stepId) => new Promise(resolve => {
   const r = { status: null, signal: null, error: undefined, stdout: "", stderr: "" };
   const timer = beat ? setInterval(beat, beatMs) : null;
   let done = false;
@@ -94,6 +96,7 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     done = true;
     if (timer) clearInterval(timer);
     if (currentSignalHandler === onSignal) currentSignalHandler = null;
+    currentForceKillHandler = null;
     resolve(r);
   };
   const scheduleKill = () => {
@@ -117,6 +120,10 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
     }, 500);
   };
   currentSignalHandler = onSignal;
+  currentForceKillHandler = () => {
+    signalChild("SIGKILL");
+    emit({ step: stepId, status: "failed", exit: null, reason: "killed by SIGKILL" });
+  };
   try { child = spawn(cmd[0], cmd.slice(1), { cwd, env: process.env, detached: process.platform !== "win32", stdio: ["ignore", "pipe", "pipe"] }); }
   catch (e) { r.error = e; childClosed = true; finish(); return; }
   const bufs = { stdout: [], stderr: [] }, sizes = { stdout: 0, stderr: 0 };
@@ -145,7 +152,12 @@ const runCmd = (cmd, beat) => new Promise(resolve => {
 
 if (!emit({ event: "run-start", pipeline: manifest.id })) process.exitCode = 1;
 const onRunnerSignal = signal => {
-  if (interrupted) process.exit(signal === "SIGINT" ? 130 : 143);
+  if (interrupted) {
+    currentForceKillHandler?.();
+    emit({ event: "run-end", reason: `forced exit by ${signal}` });
+    try { fs.closeSync(fd); } catch {}
+    process.exit(signal === "SIGINT" ? 130 : 143);
+  }
   interrupted = signal;
   process.exitCode = signal === "SIGINT" ? 130 : 143;
   currentSignalHandler?.(signal);
@@ -164,8 +176,8 @@ for (const s of manifest.steps) {
   }
   const unmet = s.needs.find(d => status.get(d) !== "ok");
   const missingEnv = (s.requiresEnv || []).find(v => !process.env[v]);
-  if (unmet) { status.set(s.id, "blocked"); if (!emit({ step: s.id, status: "blocked", reason: `needs ${unmet} (${status.get(unmet)})` })) process.exitCode = 1; continue; }
-  if (missingEnv) { status.set(s.id, "blocked"); if (!emit({ step: s.id, status: "blocked", reason: `needs env ${missingEnv}` })) process.exitCode = 1; continue; }
+  if (unmet) { status.set(s.id, "blocked"); if (!process.exitCode) process.exitCode = 1; if (!emit({ step: s.id, status: "blocked", reason: `needs ${unmet} (${status.get(unmet)})` })) process.exitCode = 1; continue; }
+  if (missingEnv) { status.set(s.id, "blocked"); if (!process.exitCode) process.exitCode = 1; if (!emit({ step: s.id, status: "blocked", reason: `needs env ${missingEnv}` })) process.exitCode = 1; continue; }
   if (s.consequential) { status.set(s.id, "review"); if (!emit({ step: s.id, status: "review", reason: s.reason })) process.exitCode = 1; continue; }
   if (!emit({ step: s.id, event: "step-start" })) { process.exitCode = 1; break; }
   const t0 = performance.now();
@@ -175,9 +187,10 @@ for (const s of manifest.steps) {
       currentSignalHandler?.("SIGTERM");
     }
   };
-  const r = await runCmd(s.cmd, beatMs ? beat : null);
+  const r = await runCmd(s.cmd, beatMs ? beat : null, s.id);
   const out = redactText((r.stdout || "") + (r.stderr || "")).split("\n").filter(Boolean).map(scrub);
   const ok = r.status === 0 && !r.error;
+  if (!ok && !process.exitCode) process.exitCode = 1;
   status.set(s.id, ok ? "ok" : "failed");
   const why = r.error ? scrub(r.error.message) : r.signal ? `killed by ${r.signal}` : undefined;
   if (!emit({ step: s.id, status: ok ? "ok" : "failed", exit: r.status, ms: Math.max(0, Math.round(performance.now() - t0)), tail: out.slice(-6), ...(why ? { reason: why } : {}) })) process.exitCode = 1;
