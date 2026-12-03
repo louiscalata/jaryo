@@ -1,6 +1,6 @@
 # Jaryo interface spec: composed from the 17 design picks
 
-Version 0.6, 2026-11-16, drafted by Claude on the Mac. v0.5e (2026-11-07) was revised after 15 Codex review rounds. Rounds 1–4, 6, 7, 10, 11 and 14 returned REVISE and each was fixed; rounds 5, 8, 9, 12, 13 and 15 returned **KEEP** with no findings (rounds 13–15 reviewed only the website fix and the accessibility-structure changes). v0.5 added the five owner decisions (§10), v0.5b the 701–1099px fixes, v0.5c the home-screen safe-area padding, v0.5d the website phone-overflow fix, v0.5e the accessibility-structure fixes. **v0.6, confirmed by the owner on 2026-11-19 ("If it works, yes") after the FAILED step was shown working end to end,** adds a sixth state, FAILED (§2, §5, §10 item 6), and writes down where a state comes from (§6.9), which closes adaptor findings 1 to 3 (`docs/adaptor/ADAPTOR-V0.md`). The Codex review rounds cover v0.5e, not v0.6; both reference screens were updated to v0.6 on 2026-11-19 and show a failed step (Write audit log). `reference/adaptor-view-failed-example.html` is the adaptor's own example and does show one.
+Version 0.6. This version adds FAILED as a sixth state (§2, §5, §10 item 6) and documents where each state comes from (§6.9). The reference screens show a failed step (Write audit log), and `reference/adaptor-view-failed-example.html` provides a corresponding adaptor example.
 Status: **DESIGN SPEC**. Jaryo is an installable kit; this document is the design spec. It is not a production build, and none of it has been user-tested.
 
 ## Sources
@@ -149,10 +149,10 @@ These are required, not optional:
 | F02 two strings per item | Unknown nodes say what they are ("not declared by adaptor") instead of inventing an id |
 | Copper (dark) vs the original pure #000/#fff identity | Copper is the skin of the reference screens; mono is the high-contrast fallback, using the same structure and tokens |
 
-## 9. Reference screens, as checked on the Mac
-These checks ran in the Chromium pane on 2026-11-07, each against the build named in its block. After v0.5c, the behaviour paths below were re-run once more on 2026-11-07 (desktop 1280 and phone 375, no failures; the page was rendered as a data: snapshot, not a file origin), and the thumb-bar buttons now measure 87–113 × 54 px inside the 56px bar.
+## 9. Reference screens
+These checks describe the reference screens at the viewports shown in their examples. Automated checks are listed in `spec/README.md`; browser emulation does not establish physical-device behavior.
 
-**`index.html`, the app (re-checked after review round 1):**
+**`index.html`, the app:**
 - **Desktop:**
   - The selected step is inverted. Its neighbours are outlined and labeled; the others recede with no opacity.
   - Selected BLOCKED keeps its 6px double rule and hatch strip. Neighbour UNKNOWN stays dashed.
@@ -176,7 +176,7 @@ These checks ran in the Chromium pane on 2026-11-07, each against the build name
   - Mono skin: only `#000` and `#fff` (plus the scrim).
   - Copper skin: only token colors.
 
-**Round-2 fixes (re-checked):**
+**Additional verified details:**
 - **Selected-state contrast:**
   - Selected BLOCKED rule: 9.43:1 (was 1.22).
   - Selected UNKNOWN dashes: 16.97:1, now visible.
@@ -189,7 +189,7 @@ These checks ran in the Chromium pane on 2026-11-07, each against the build name
   - Caveat: the pane's viewport emulation fires no `resize` event, so this was triggered by hand. A media-query listener and a resize listener both cover a real window resize.
 - **⌘K during the review:** ignored.
 - **Hero:** all links and buttons are at least 44×44.
-- **Accessibility structure (v0.5e):** the app has one `main` and one h1 and its step names use the state word, not the glyph; the website's in-page links all have targets, "Open connect UI" is a button, and Before/After are visible labels. Checked by `tests/reference-a11y.test.mjs` (markup only) and Codex rounds 14–15. Not a screen-reader test.
+- **Accessibility structure (v0.5e):** the app has one `main` and one h1 and its step names use the state word, not the glyph; the website's in-page links all have targets, "Open connect UI" is a button, and Before/After are visible labels. Checked by `tests/reference-a11y.test.mjs` (markup only). Not a screen-reader test.
 
 **Round-3/4 fixes (re-checked):**
 - The thumb bar's Prev/Next show the destination name, e.g. "Clean customer rows" / "Write audit log" `+1`.
@@ -203,31 +203,26 @@ These checks ran in the Chromium pane on 2026-11-07, each against the build name
 
 **Not covered:**
 - a screen reader listened to end to end;
-- *a real phone: partly closed 2026-11-07. The iPhone 17 Pro **iOS Simulator** in real mobile Safari, with real taps, was checked:*
+- *phone simulator behavior: the iPhone 17 Pro **iOS Simulator** in mobile Safari was checked:*
   - *the thumb bar sits above Safari's floating toolbar, uncovered;*
   - *tapping a step opens the full sheet, with fork branches and the neighbour list;*
   - *`choose (2)` opens the branch chooser, with the offset dashed focus ring on the first branch;*
   - *picking a branch selects it, and Close returns to the spine with context kept.*
-  - *Home-screen (standalone) safe-area added in v0.5c: `viewport-fit=cover` plus `env(safe-area-inset-*)` on the thumb bar, sheet, palette, dialogs, skip link and body. Checked in iOS Safari (browser mode, zero bottom inset) and by Codex source review only; the standalone launch itself was not run. Not covered: physical hardware.*
+  - *Home-screen (standalone) safe-area added in v0.5c: `viewport-fit=cover` plus `env(safe-area-inset-*)` on the thumb bar, sheet, palette, dialogs, skip link and body. Checked in iOS Safari (browser mode, zero bottom inset); the standalone launch itself was not run. Not covered: physical hardware.*
 - real adaptor data;
-- *(closed 2026-11-07: the 701–1099px band was checked at 768px and 900px. The two columns hold (spine 348/480px + inspector 420px), with no overflow and no target under 44px. Two fixes: the neighbour label now sits on its own line instead of over the subline, and the skip link is 44px tall when focused.)*
+- At intermediate widths, the two-column layout keeps the spine and inspector visible; the skip link remains at least 44px tall when focused.
 
-## 10. Decisions (owner, 2026-11-07)
+## 10. Design rules
 1. **F12 safety:** a hidden group that contains a blocked, failed, unknown or review step **auto-expands**. It says why and cannot be hidden until the problem is gone.
 2. **Fork default on phones:** **Next opens a branch chooser**. It never silently takes the first branch.
 3. **Copper on the website:** **the same as the app**. The dark Copper skin is used across marketing pages, with copper only on the mark and one primary action per page.
 4. **Event tick:** **resets per run**. The count shown is for the current run.
-5. **Repo home:** the spec and both reference screens move **into the lab's repo** (e.g. `docs/spec/` and `reference/`) once it exists. Notion stays the readable home, and both stay separate from AGIW Suite. **Status 2026-11-13:** done; the spec, reference screens, adaptor and tests now live in this repository under `spec/`.
-### Owner calls and documented defaults (2026-11-19)
-Owner calls, in his words (2026-11-19, 11:51 AM PST):
-- "No glyph-only buttons, keep text labels."
-- "Missing readings say Not measured."
-- "Jaryo is an installable kit."
-- "Yes, the Suite kit should converge on Jaryo's tokens file." The canonical tokens file is `tokens/jaryo.tokens.json`. Suite-side consumption of that file is outside this spec.
+5. **Repository:** the spec, reference screens, adaptor and tests live in this repository under `spec/`.
+6. Buttons keep text labels. Missing readings say “Not measured.” The canonical design tokens are in `tokens/jaryo.tokens.json`; consumption by another project is outside this spec.
 
 Documented default, not an owner-chosen style:
 - The current-page indicator stays **inverted** as the default (as in F03.01 "current inverted" and the lab's selected family button).
 
-The install route is a plain read-only CLI; packaging for that route is kept with that work and is not duplicated here.
-### Confirmed in v0.6 (owner, 2026-11-19)
-- **FAILED state:** F09.01 has six states, with `✕ [FAILED]` for a step the record says ran and failed. The other option, mapping failed to BLOCKED, was rejected: it would hide whether a step needs a prerequisite or a fix, and the adaptors, the run counts and the review summary already keep the two apart. No new token. Both reference screens show a failed step (Write audit log), checked by tests/decisions.test.mjs.
+The CLI is a read-only prototype that runs from a clone; it is not packaged for distribution.
+### FAILED state
+F09.01 has six states, with `✕ [FAILED]` for a step the record says ran and failed. BLOCKED remains distinct because it indicates a prerequisite rather than a failed run. Both reference screens show a failed step (Write audit log), covered by `tests/decisions.test.mjs`.

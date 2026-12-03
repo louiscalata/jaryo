@@ -1,9 +1,9 @@
 # Adaptor v0.1: a read-only spike on a self-authored sample pipeline
 
-Status: a working spike, 2026-11-07 (record timestamps are UTC, so they read as 2026-11-08). It shows that the "declared, never assumed" rule can be held in code for one manifest and record format. The pipeline was written for this spike by the same author as the adaptor, and its steps verify this repository, so it is a sample, not independent evidence. It is not an install route and not yet a general adaptor.
+Status: a read-only prototype for one manifest and record format. It demonstrates the "declared, never assumed" rule. The sample pipeline verifies this repository and is not independent evidence. This prototype is not a general adaptor or a packaged install.
 
 ## The sample pipeline
-`pipeline/run.mjs` runs the steps in `pipeline/jaryo-verify.manifest.json` (hash check, decision tests, color-token check, contrast check, adaptor tests, renderer tests, and a consequential "Request Codex review" step it never runs by itself). It writes one JSONL run record per run to `pipeline/runs/`. It does not import or call any Jaryo code; its steps do check this repository.
+`pipeline/run.mjs` runs the steps in `pipeline/jaryo-verify.manifest.json` (hash check, decision tests, color-token check, contrast check, adaptor tests, renderer tests, and a consequential review step that it never runs by itself). It writes one JSONL run record per run to `pipeline/runs/`. It does not import or call any Jaryo code; its steps do check this repository.
 
 ## What an adaptor reads
 1. **The manifest** (what the pipeline declares): `id`, `name`, `declares.actions`, `declares.events`, optional `declares.heartbeat` (`{ intervalMs, staleAfterMs }`), and `steps[]` with `id`, `name`, `needs[]`, optional `consequential`.
@@ -136,7 +136,7 @@ A journal entry maps to the manifest step whose `id` equals its `stage`. Only th
 | No entry for a declared step | UNKNOWN |
 | A stage the manifest does not declare | `undeclared`, UNKNOWN, no name |
 
-These rules follow the Nisi journal authentication review (Nisi `docs/reviews/2026-11-14-journal-auth-review.md`, "For the Jaryo Nisi-journal adaptor"):
+The adaptor applies these validation rules:
 
 - **Project.** The header's `config.projectId` must equal the manifest `id`. A mismatch is a warning and every step is UNKNOWN. An entry whose `projectId` differs from the header is ignored and warned about.
 - **Clock.** Freshness and expiry use Jaryo's clock. A valid header's `now` more than 60 s ahead of that clock prevents RUNNING. The existing allowance at exactly 60 s remains; it intentionally differs from Nisi, whose `list(now)` rejects any clock earlier than its watermark.
@@ -172,17 +172,15 @@ The only allowed disagreement is the documented clock tolerance: 185 RUNNING ste
 These checks cover generated journals at one Nisi commit. A journal from a real Nisi run, full repository suites, browser checks, native devices and CI are NOT_RUN for this change. Regenerate and review the corpus when Nisi's reader changes. Copied terminal states remain unchecked, and no result authenticates the writer.
 
 ## The pages
-`reference/adaptor-view.html` shows the latest real run (all declared steps OK, the Codex-review step REVIEW). `adaptor-view-failed-example.html` shows run 2, where `JSDOM` was deliberately pointed at a missing path, so two steps FAILED and the review step is BLOCKED behind them. `adaptor-view-undeclared-fixture.html` is run 3 with one invented record line added, to show an undiscovered step. The pages only display a record; they cannot run anything.
+`reference/adaptor-view.html` shows the latest real run (all declared steps OK, the review step REVIEW). `adaptor-view-failed-example.html` shows run 2, where `JSDOM` was deliberately pointed at a missing path, so two steps FAILED and the review step is BLOCKED behind them. `adaptor-view-undeclared-fixture.html` is run 3 with one invented record line added, to show an undiscovered step. The pages only display a record; they cannot run anything.
 
-The runs in `pipeline/runs/` are the ones made after the runner and adaptor were reviewed: run 1 had `JSDOM` unset (blocked steps), run 2 was the deliberate failure, runs 3, 4 and 5 were clean (run 5 is the latest and is what `adaptor-view.html` shows; it is the first with the reference accessibility checks as a step). Earlier runs from the first draft of the runner were discarded because they recorded absolute paths.
+The tracked runs in `pipeline/runs/` are sample records for the displayed views. They are fixtures, not live pipeline data.
 
-## Findings from building it
-1. **The spec had no failed state and conflicted with this page.** Spec v0.5e had five states (OK, RUNNING, BLOCKED, UNKNOWN, REVIEW), and the view drew `✕ [FAILED]` with the blocked styling that section 5 reserved for BLOCKED. Addressed in spec v0.6, proposed and awaiting the owner's confirmation: FAILED is a sixth state with its own word and shape (an unfilled row with a solid 6px rule, where BLOCKED is a filled panel with a double rule), and no new colour. The template styles FAILED that way, and the three `reference/adaptor-view*.html` pages carry the new template with their recorded views unchanged. The adaptor's states did not change.
-2. **The spec did not say what a declared step with no record is.** This spike chose UNKNOWN; spec v0.6 section 6.9 now says the same, with the reason (blocked would claim a cause the record does not give).
-3. **Liveness is a policy, now declared by the pipeline.** The adaptor no longer has a built-in 120 s window; it uses the manifest's `declares.heartbeat`. Spec v0.6 section 6.9 records the rule (RUNNING only with a declared heartbeat; the window belongs to the pipeline). The bounds (100 ms to 10 min interval, window at most 1 hour) and the 2-minute snapshot rule in the page are still this spike's choices, and the spec says so.
-4. **Undeclared steps have no name.** The record id is shown as a record id.
-5. **Records are trusted as written.** The sample pipeline's record has no hash chain or signature, so a hand-edited record cannot be detected beyond the self-contradiction check. A Nisi journal has an unkeyed hash chain, which this adaptor checks only to gate RUNNING; even a checked chain would not show who wrote the file or that the events happened, so the Nisi view is labelled unauthenticated.
-6. **Not covered:** a pipeline that streams events, a long-lived process, several concurrent runs, adaptors for pipelines you cannot change, and any write action. The Nisi journal adaptor reads a format written by a separate repository, and it was tested on synthetic journals (Nisi's sample fixture and journals built in the tests) and, since 2026-11-19, on a journal written by Nisi's own bundle-restart demo (deterministic, no model calls; `pipeline/fixtures/nisi-bundle-demo-journal.jsonl`), where Nisi's reader agrees: COMPLETE, `fixed-run` SUCCEEDED, `tests` liveness UNKNOWN. Nisi is not imported, but a recorded differential corpus now compares the adaptor with Nisi's own reader on generated journal states (next section); a live, long-running Nisi pipeline is still not tested.
+## Design and data boundaries
+
+The spec defines FAILED separately from BLOCKED, describes the source of each state, and treats a declared step with no record as UNKNOWN. A manifest heartbeat is required before a step can be shown as RUNNING. These behaviors are covered by the interface spec and automated tests.
+
+The sample run record has no hash chain or signature. Nisi's journal uses an unkeyed chain; the adaptor does not authenticate the writer or prove that events occurred. Terminal states are copied without authentication. Views state these limits explicitly.
 
 ## Not covered
-The install route is a read-only CLI (`adaptor/jaryo-cli.mjs`, LOU-29); an MCP server or MCP-Apps host can come later through `adaptor/sources.mjs`. The pages are still static snapshots, not live views.
+The CLI (`adaptor/jaryo-cli.mjs`) is read-only and runs from a clone. The pages are static snapshots, not live views.
