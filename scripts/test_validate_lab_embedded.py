@@ -17,7 +17,9 @@ baseline = subprocess.run(
     check=False,
 )
 if baseline.returncode != 0:
-    raise SystemExit("baseline validator must pass before applying the drift mutation:\n" + baseline.stdout + baseline.stderr)
+    raise SystemExit(
+        "baseline validator must pass before applying the drift mutation:\n" + baseline.stdout + baseline.stderr
+    )
 
 with tempfile.TemporaryDirectory(prefix="jaryo-embedded-validator-") as temp:
     repo = Path(temp) / "jaryo"
