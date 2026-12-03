@@ -36,12 +36,14 @@ function parse(argv) {
 }
 
 function summarize(view, kind) {
+  const esc = value => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g,
+    c => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
   const lines = [];
-  lines.push(view.pipeline?.name ?? "");
+  lines.push(esc(view.pipeline?.name ?? ""));
   lines.push(`source: ${kind}${view.source?.authenticated === false ? " (unauthenticated)" : ""}`);
-  for (const step of view.steps ?? []) lines.push(`${String(step.state ?? "").padEnd(8)} ${step.id}  ${step.reason ?? ""}`.trimEnd());
-  for (const u of view.undeclared ?? []) lines.push(`UNKNOWN  ${u.logId ?? u.id}  not declared by the manifest`);
-  for (const w of view.warnings ?? []) lines.push(`warning: ${w}`);
+  for (const step of view.steps ?? []) lines.push(`${String(step.state ?? "").padEnd(8)} ${esc(step.id)}  ${esc(step.reason ?? "")}`.trimEnd());
+  for (const u of view.undeclared ?? []) lines.push(`UNKNOWN  ${esc(u.logId ?? u.id)}  not declared by the manifest`);
+  for (const w of view.warnings ?? []) lines.push(`warning: ${esc(w)}`);
   return lines.join("\n");
 }
 
@@ -84,21 +86,35 @@ export function main(argv) {
       if (existing && !args.force) return err("output exists (use --force)");
       let outReal;
       try { outReal = existing ? fs.realpathSync(out) : path.join(fs.realpathSync(path.dirname(out)), path.basename(out)); } catch { return err("Output path cannot be resolved. Check that its parent directory exists."); }
+      const sameFile = (a, b) => a.dev === b.dev && (a.ino === 0n || b.ino === 0n || a.ino === b.ino);
+      let protectedStats = [];
       if (existing) {
         const outStat = fs.statSync(outReal, { bigint: true });
         if (!outStat.isFile()) return err("Output path is not a regular file. Choose a file path or remove the existing link.");
-        const sameFile = (a, b) => a.dev === b.dev && (a.ino === 0n || b.ino === 0n || a.ino === b.ino);
-        const protectedFiles = [manifestReal, targetReal, ...inputPaths.map(p => fs.realpathSync(p))]
+        protectedStats = [manifestReal, targetReal, ...inputPaths.map(p => fs.realpathSync(p))]
           .map(p => fs.statSync(p, { bigint: true }));
-        if (protectedFiles.some(source => sameFile(outStat, source))) return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
+        if (protectedStats.some(source => sameFile(outStat, source))) return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
       }
       if (outReal === manifestReal || outReal === targetReal) return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
       // Never write into the pipeline's own folder: the target directory, or the folder holding a target file.
       const home = statTarget.isDirectory() ? targetReal : path.dirname(targetReal);
       const rel = path.relative(home, outReal);
-      if (!rel.startsWith("..") && !path.isAbsolute(rel)) return err("Output path is inside the target folder. Choose a path outside that folder.");
+      const outside = rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel);
+      if (!outside) return err("Output path is inside the target folder. Choose a path outside that folder.");
+      const page = renderViewPage(view);
       // Without --force, O_EXCL: fail rather than follow or replace anything created since the check.
-      fs.writeFileSync(existing ? outReal : out, renderViewPage(view), { flag: existing ? "w" : "wx" });
+      if (existing) {
+        let fd;
+        try {
+          fd = fs.openSync(outReal, fs.constants.O_WRONLY | (fs.constants.O_NOFOLLOW ?? 0));
+          const opened = fs.fstatSync(fd, { bigint: true });
+          if (!opened.isFile() || protectedStats.some(source => sameFile(opened, source))) {
+            return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
+          }
+          fs.ftruncateSync(fd, 0);
+          fs.writeFileSync(fd, page);
+        } finally { if (fd !== undefined) { try { fs.closeSync(fd); } catch {} } }
+      } else fs.writeFileSync(out, page, { flag: "wx" });
       return 0;
     }
     console.log(summarize(view, kind));

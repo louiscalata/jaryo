@@ -87,6 +87,14 @@ for (const name of ["smoke.mjs", "forced-colors-smoke.mjs", "audit.mjs", "axe-ci
     assert.match(src, /await listenLoopback\(server\)/);
     assert.doesNotMatch(src, /http\.createServer|\.listen\(/);
   });
+  await test(`${name} refuses to load Playwright on Darwin`, async () => {
+    const src = fs.readFileSync(path.join(browserDir, name), "utf8");
+    const guard = src.indexOf('if (process.platform === "darwin")');
+    assert.notEqual(guard, -1, "Darwin guard is required");
+    assert.doesNotMatch(src, /^\s*import\s+.*\sfrom\s+["']playwright["']/m, "Playwright must not load statically");
+    const dynamicImport = src.indexOf('await import("playwright")');
+    if (dynamicImport !== -1) assert.ok(dynamicImport > guard, "Playwright import follows the platform guard");
+  });
 }
 await test("static-server.mjs listens on 127.0.0.1 only", async () => {
   const src = fs.readFileSync(path.join(browserDir, "static-server.mjs"), "utf8");
