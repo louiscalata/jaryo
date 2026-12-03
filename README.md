@@ -85,14 +85,9 @@ The DOM check requires jsdom; see [AGENTS.md](AGENTS.md#static-and-dom-checks) f
 Browser smoke and axe scripts live under `scripts/browser/` and need Playwright. Run browser checks on the hosted Linux runners; Mac checks stay browser-free (see [AGENTS.md](AGENTS.md#ci-and-browser-boundary)).
 The Chromium CI job also runs the smoke checks with the page's Content Security Policy enforced and fails on policy violations or CSP console errors.
 
-## Tested
+## Verification record
 
-Historical verification recorded 2026-11-09 in headless Chromium. Details: [VERIFICATION.md](VERIFICATION.md). These results do not establish a current-head pass.
-
-- The 85 option IDs and their content are unchanged in `data/curated-85.json`.
-- Extended catalog: 19 families · 85 curated + 12 optional (97 total), in `data/curated-extended.json` and `data/embedded-data.js`
-- Smoke: 34/34 for legacy+typography passes; axe: 0 violations in reported modes/widths
-- Package checks: `validate_lab.py`, `test_persistence_rules.mjs`, `node --check lab.js`
+Historical verification recorded 2026-11-09 in headless Chromium. Details: [VERIFICATION.md](VERIFICATION.md). These results do not establish a current-head pass. The 85-option catalog records and extended catalog are validated by the local checks below. Historical smoke, axe, and browser receipts apply only to the revisions and modes listed in [VERIFICATION.md](VERIFICATION.md) and [roadmap.md](roadmap.md); they are not current-head results.
 
 ## Not yet tested
 
