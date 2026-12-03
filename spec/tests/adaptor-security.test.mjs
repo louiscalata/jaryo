@@ -168,6 +168,7 @@ export function suite({ buildView, readRecord }) {
   });
   test("redacts URL text with multiple at signs when raw userinfo delimiters are ambiguous", () => {
     assert.deepEqual(tailView(["postgres://app:p@ss/w0rd@db/x"]), ["postgres://[REDACTED]"]);
+    assert.deepEqual(tailView(["postgres://user:pa@ss@db/x"]), ["postgres://[REDACTED]"]);
   });
   test("redacts comma and semicolon separated assignment values completely", () => {
     assert.deepEqual(tailView(["PASSWORD=ab,cd"]), ["PASSWORD=[REDACTED]"]);

@@ -33,6 +33,7 @@ export function redactText(text) {
       const authority = boundary < 0 ? rest : rest.slice(0, boundary);
       const at = authority.lastIndexOf("@");
       if (at < 0) return url;
+      if (authority.indexOf("@") !== at) return prefix + "[REDACTED]";
       // An additional @ after the authority makes raw userinfo/path delimiters ambiguous; hide the URL token.
       if (boundary >= 0 && rest.slice(boundary).includes("@")) return prefix + "[REDACTED]";
       return prefix + "[REDACTED]@" + rest.slice(at + 1);
