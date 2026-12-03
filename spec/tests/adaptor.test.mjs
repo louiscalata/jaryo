@@ -532,9 +532,10 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
     const forceFile = path.join(forceRuns, "run-0001.jsonl");
     const forceRecord = fs.existsSync(forceFile) ? fs.readFileSync(forceFile, "utf8").trim().split("\n").filter(Boolean).map(JSON.parse) : [];
     const forceResult = forceRecord.find(row => row.step === "stubborn" && row.status);
+    const forceTerminalRows = forceRecord.filter(row => row.step === "stubborn" && row.status);
     ck("runner: second SIGINT kills the detached step and ends the journal", forcePidReady && !forceTimedOut
       && forceCloseResult?.code === 130 && stoppedAtClose(forceStepPid) && forceResult?.status === "failed"
-      && forceResult.reason === "killed by SIGKILL" && forceRecord.at(-1)?.event === "run-end");
+      && forceResult.reason === "killed by SIGKILL" && forceTerminalRows.length === 1 && forceRecord.at(-1)?.event === "run-end");
   }
 
   // Both CLIs from a checkout whose path has a space: the adaptor prints the view, the runner finds its default manifest.
