@@ -101,6 +101,7 @@ export function main(argv) {
       const rel = path.relative(home, outReal);
       const outside = rel === ".." || rel.startsWith(".." + path.sep) || path.isAbsolute(rel);
       if (!outside) return err("Output path is inside the target folder. Choose a path outside that folder.");
+      const page = renderViewPage(view);
       // Without --force, O_EXCL: fail rather than follow or replace anything created since the check.
       if (existing) {
         let fd;
@@ -111,9 +112,9 @@ export function main(argv) {
             return err("Cannot overwrite the manifest or an input file. Choose a separate output path.");
           }
           fs.ftruncateSync(fd, 0);
-          fs.writeFileSync(fd, renderViewPage(view));
+          fs.writeFileSync(fd, page);
         } finally { if (fd !== undefined) { try { fs.closeSync(fd); } catch {} } }
-      } else fs.writeFileSync(out, renderViewPage(view), { flag: "wx" });
+      } else fs.writeFileSync(out, page, { flag: "wx" });
       return 0;
     }
     console.log(summarize(view, kind));
