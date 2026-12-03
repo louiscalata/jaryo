@@ -1,9 +1,14 @@
 // Usage: node audit.mjs <labDir> <outJson> [screenshotDir]
-import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { createStaticServer, listenLoopback } from "./static-server.mjs";
+
+if (process.platform === "darwin") {
+  console.error("Chromium browser checks run in hosted CI, not on the Mac.");
+  process.exit(1);
+}
+const { chromium } = await import("playwright");
 const require = createRequire(import.meta.url);
 const axeSrc = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const [labDir, outJson, shotDir] = process.argv.slice(2);
