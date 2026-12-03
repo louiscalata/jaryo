@@ -4,6 +4,8 @@ Jaryo is an adaptive black-and-white design language for interfaces onto pipelin
 
 Jaryo is licensed under Apache-2.0. Do not copy or adapt code from the GPL-licensed `old-phone-os` repository into Jaryo. Code may flow from Jaryo to `old-phone-os` under its license terms; preserve applicable notices and license obligations.
 
+Jaryo is not published to npm or PyPI. Direct users to the GitHub repository and verify registry ownership before recommending a matching package.
+
 Report the checks that actually ran. Use NOT_RUN with a reason for missing evidence. Source tests and browser emulation do not establish screen-reader or physical-device results.
 
 ## Repo map
