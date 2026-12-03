@@ -166,6 +166,12 @@ export function suite({ buildView, readRecord }) {
     const tail = tailView(["ordinary output", text]);
     assert.equal(tail[0], "ordinary output"); assert.ok(!tail.join("\n").includes(secret)); assert.match(tail.join("\n"), /REDACTED/);
   });
+  test("redacts non-Bearer authorization credentials through delimiters", () => {
+    for (const text of ["Authorization: Token fixture-secret", "password: correct horse", "https://fixture-token@example.test/path", "password=ab,cd;ef"]) {
+      const tail = tailView([text]).join("\n");
+      assert.ok(!tail.includes("fixture-secret") && !tail.includes("correct horse") && !tail.includes("fixture-token") && !tail.includes("ab,cd;ef"), tail);
+    }
+  });
   test("redaction precedes character truncation", () => {
     const tail = tailView(["x".repeat(480) + " API_TOKEN=" + "s".repeat(1000)]);
     assert.ok(!tail[0].includes("ssss")); assert.ok(tail[0].length <= 500); assert.match(tail[0], /REDACTED/);
