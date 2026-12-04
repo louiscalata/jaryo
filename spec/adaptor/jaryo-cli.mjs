@@ -8,6 +8,7 @@ import { connectWithInputs, SOURCES } from "./sources.mjs";
 import { renderViewPage } from "./build-view-page.mjs";
 
 const USAGE = "usage: jaryo connect <target> --manifest <manifest.json> [--kind nisi|record] [--out <view.html> [--force]] [--json]\n       jaryo sources\nRead-only: Jaryo reads the target and manifest without changing them.";
+const MISSING_MANIFEST = 'Missing manifest path. Pass it with "--manifest <path>".';
 
 function err(msg) {
   process.stderr.write(msg + "\n");
@@ -19,16 +20,17 @@ function isMain() {
 }
 
 function parse(argv) {
-  const out = { _: [] };
+  const out = { _: [], missingValues: new Set() };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--") { out._.push(...argv.slice(i + 1)); break; }
-    else if (a === "--manifest") out.manifest = argv[++i];
-    else if (a === "--kind") out.kind = argv[++i];
-    else if (a === "--out") out.out = argv[++i];
-    else if (a === "--json") out.json = true;
+    if (a.startsWith("--")) out.firstOption ??= a;
+    if (a === "--manifest" || a === "--kind" || a === "--out") {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith("-")) out.missingValues.add(a);
+      else out[a.slice(2)] = argv[++i];
+    } else if (a === "--json") out.json = true;
     else if (a === "--force") out.force = true;
-    else if (a === "--help" || a === "-h") out.help = true;
     else if (a.startsWith("--")) (out.unknown ??= []).push(a);
     else out._.push(a);
   }
@@ -49,23 +51,32 @@ function summarize(view, kind) {
 
 export function main(argv) {
   try {
-    const args = parse(argv);
-    const cmd = args._[0];
-    if (args.help || !cmd) {
+    if (argv.includes("--help") || argv.includes("-h")) {
       console.log(USAGE);
       return 0;
     }
+    const args = parse(argv);
+    const cmd = args._[0];
     if (args.unknown) return err(`Unknown option: ${args.unknown[0]}. Run "jaryo --help" to see available options.`);
+    if (!cmd) {
+      console.log(USAGE);
+      return 0;
+    }
     if (cmd === "sources") {
+      const extra = args._[1] ?? args.firstOption;
+      if (extra !== undefined) return err(`Unexpected argument for "sources": ${JSON.stringify(extra)}. Run "jaryo --help" to see available options.`);
       for (const [k, v] of Object.entries(SOURCES)) console.log(`${k}: ${v.label}`);
       return 0;
     }
     if (cmd !== "connect") return err('Unknown command. Run "jaryo --help" to see available commands.');
     const target = args._[1];
     if (!target) return err("Missing target path. Provide a file or directory after `connect`.");
-    if (!args.manifest) return err('Missing manifest path. Pass it with "--manifest <path>".');
-    if (Object.hasOwn(args, "kind") && args.kind === undefined) return err('Missing kind value. Use "nisi" or "record" after "--kind".');
-    if (Object.hasOwn(args, "out") && args.out === undefined) return err('Missing output path after "--out".');
+    if (args.missingValues.has("--manifest")) return err(MISSING_MANIFEST);
+    if (args.missingValues.has("--kind")) return err('Missing kind value. Use "nisi" or "record" after "--kind".');
+    if (args.missingValues.has("--out")) return err('Missing output path after "--out".');
+    if (args._.length > 2) return err(`Unexpected argument: ${JSON.stringify(args._[2])}. Run "jaryo --help" to see available options.`);
+    if (args.force && !args.out) return err('"--force" requires a non-empty "--out" path. Run "jaryo --help" to see available options.');
+    if (!args.manifest) return err(MISSING_MANIFEST);
     if (args.json && args.out) return err('Use either "--json" or "--out", not both: "--json" prints to stdout and never writes a file.');
     let kind = args.kind;
     let statTarget = null;

@@ -253,5 +253,4 @@ forced-colors/axe, real Safari, screen readers and physical devices are also
 
 The next useful evidence is a hosted failure carrying the existing
 missing-family diagnostics or a reproduction reachable in the fresh
-single-page setup. The roadmap item remains open until that identifies the
-cause.
+single-page setup. The cause remains open until that evidence identifies it.

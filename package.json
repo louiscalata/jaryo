@@ -4,6 +4,14 @@
   "private": true,
   "description": "Read-only pipeline status CLI for Jaryo",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/louiscalata/jaryo.git"
+  },
+  "bugs": {
+    "url": "https://github.com/louiscalata/jaryo/issues"
+  },
+  "homepage": "https://fortheloveof.studio/code/jaryo/",
   "engines": {
     "node": ">=22"
   },

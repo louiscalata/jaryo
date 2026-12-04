@@ -21,7 +21,7 @@
     "Demo pipelines and data are fictional.",
     "Copper is an example palette, not the default.",
     "MCP exposes tools and resources. It does not draw the interface by itself.",
-    "Jaryo is an installable kit. This lab is its interactive companion. The canonical tokens file is tokens/jaryo.tokens.json.",
+    "Jaryo is a design lab and proposed interface; packaging is pending. This lab is its interactive companion. The canonical tokens file is tokens/jaryo.tokens.json.",
     "Buttons keep text labels; no glyph-only buttons.",
     "Missing readings say Not measured. Step state UNKNOWN is unchanged.",
     "The current-page indicator default is inverted. This is a documented default, not an owner-chosen style.",

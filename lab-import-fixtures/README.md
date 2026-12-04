@@ -1,6 +1,6 @@
 # Lab import fixtures (FICTIONAL)
 
-Purpose: validated sample JSON files for **manual browser Import** against the standalone Jaryo adaptive design lab (`.`). Parent agents may import specific files in a real browser session later.
+Purpose: validated sample JSON files for **manual browser Import** against the standalone Jaryo adaptive design lab (the repository root).
 
 **These are not user preferences.** They do not fabricate user choices. F17.01 Copper is never selected here (EXAMPLE only). Catalog remains **85 curated IDs** / **170** full-history count.
 
@@ -19,17 +19,18 @@ Do **not** drive the lab UI via Shell / CDP / `js eval` from agents for acceptan
 | `07-bare-map-valid.json` | Bare map form of SAMPLE F01–F03 |
 | `08-malformed.txt` | Parse fail; unchanged (not a `.json` on purpose) |
 
-## How to use (human / parent browser)
+## How to use
 
-1. Serve the lab (`python3 -m http.server` in the lab dir) or open the ZIP’s `index.html`.
+1. Serve the lab (`python3 -m http.server` from the repository root) or open its `index.html`.
 2. Optionally choose some families first.
 3. Toolbar → **Import JSON** → pick one fixture.
 4. Confirm toast + banner match the table; Summary export reflects merge, not wipe.
 
-## Checks (agent, non-GUI)
+## Browser-free checks
+
+Run from the repository root:
 
 ```bash
-cd .
 python3 scripts/validate_lab.py
 node scripts/test_persistence_rules.mjs
 node --check lab.js

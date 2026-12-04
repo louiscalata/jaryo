@@ -1014,7 +1014,7 @@
       <p><strong>Proposed / not implemented:</strong> ${esc(DATA.proposed_not_implemented.join("; "))}</p>
       <h3>Accessibility baseline (required, not an option)</h3>
       <p>Contrast-aware B/W or color-independent signals; 3px dashed focus ring; ≥44px hit targets; state in words plus glyphs; buttons keep text labels (no glyph-only buttons); keyboard path; prefers-reduced-motion respected; honest unsupported controls.</p>
-      <h3>Documented defaults and owner calls (2026-11-19)</h3>
+      <h3>Documented defaults</h3>
       <ul>
         <li>Buttons keep text labels; no glyph-only buttons.</li>
         <li>Missing readings say Not measured. The UNKNOWN step state is unchanged.</li>

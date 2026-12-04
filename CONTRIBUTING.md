@@ -1,6 +1,6 @@
 # Contributing
 
-Jaryo is an installable kit and a work-in-progress interface design lab for comparing layouts, typography and controls.
+Jaryo is a work-in-progress interface design lab for comparing layouts, typography and controls.
 
 ## Open the lab
 

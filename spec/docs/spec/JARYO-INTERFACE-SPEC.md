@@ -1,7 +1,7 @@
 # Jaryo interface spec: composed from the 17 design picks
 
 Version 0.6. This version adds FAILED as a sixth state (§2, §5, §10 item 6) and documents where each state comes from (§6.9). The reference screens show a failed step (Write audit log), and `reference/adaptor-view-failed-example.html` provides a corresponding adaptor example.
-Status: **DESIGN SPEC**. Jaryo is an installable kit; this document is the design spec. It is not a production build, and none of it has been user-tested.
+Status: **DESIGN SPEC**. It is not a production build, and none of it has been user-tested.
 
 ## Sources
 - **Picks:** the 17 design picks, recorded against the lab-v1 catalog (personal pick export not published).
