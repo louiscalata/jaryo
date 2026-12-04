@@ -150,7 +150,7 @@ r = spawnSync(process.execPath, [path.join(root, "adaptor", "build-view-page.mjs
 ok(r.status === 0, "build-view-page cli");
 ok(fs.readFileSync(outHtml, "utf8") === renderViewPage(view), "renderViewPage matches cli");
 
-// --out hardening (Glimmer review): never into the target's folder, never through a dangling symlink
+// --out hardening: never into the target's folder, never through a dangling symlink
 {
   const besideJournal = path.join(path.dirname(journal), "jaryo-view-test.html");
   const r1 = spawnSync(process.execPath, [cli, "connect", journal, "--manifest", manifest, "--out", besideJournal], { encoding: "utf8" });
@@ -266,6 +266,54 @@ r = spawnSync(process.execPath, [cli, "connect", "--help"], { encoding: "utf8" }
 ok(r.status === 0 && r.stderr === "" && r.stdout.startsWith("usage: jaryo connect"), "connect --help prints usage");
 r = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
 ok(r.status === 0 && r.stdout.startsWith("usage: jaryo connect"), "--help prints usage");
+
+{
+  const connect = ["connect", journal, "--manifest", manifest];
+  const missingOut = 'Missing output path after "--out".';
+  const missingManifest = 'Missing manifest path. Pass it with "--manifest <path>".';
+  const missingKind = 'Missing kind value. Use "nisi" or "record" after "--kind".';
+  const help = 'Run "jaryo --help" to see available options.';
+  const forceNeedsOut = `"--force" requires a non-empty "--out" path. ${help}`;
+  const unknownOption = `Unknown option: --bogus. ${help}`;
+  for (const [label, args, error] of [
+    ["--out --json", [...connect, "--out", "--json"], missingOut],
+    ["--out --force", [...connect, "--out", "--force"], missingOut],
+    ["--out -h", [...connect, "--out", "-h"], null],
+    ["--manifest --json", ["connect", journal, "--manifest", "--json"], missingManifest],
+    ["--kind --json", ["connect", journal, "--kind", "--json", "--manifest", manifest], missingKind],
+    ["an extra target", ["connect", journal, "extra", "--manifest", manifest], `Unexpected argument: "extra". ${help}`],
+    ["a single-dash argument", [...connect, "-x"], `Unexpected argument: "-x". ${help}`],
+    ["an extra target after --", ["connect", "--manifest", manifest, "--", journal, "extra"], `Unexpected argument: "extra". ${help}`],
+    ["--force without --out", [...connect, "--force"], forceNeedsOut],
+    ["sources extra", ["sources", "extra"], `Unexpected argument for "sources": "extra". ${help}`],
+    ["sources --json", ["sources", "--json"], `Unexpected argument for "sources": "--json". ${help}`],
+    ["--bogus without a command", ["--bogus"], unknownOption],
+    ["--out -x", [...connect, "--out", "-x"], missingOut],
+    ["--force with an empty --out", [...connect, "--force", "--out", ""], forceNeedsOut],
+    ["sources --out with an empty value", ["sources", "--out", ""], `Unexpected argument for "sources": "--out". ${help}`],
+    ["an unknown option before a missing value", [...connect, "--out", "--bogus"], unknownOption],
+    ["help after -- takes precedence", [...connect, "--bogus", "--", "--help"], null],
+    ["a repeated --out still requires each value", [...connect, "--out", "--out", "view.html"], missingOut],
+    ["an extra target containing a newline", [...connect, "line\nbreak"], `Unexpected argument: "line\\nbreak". ${help}`],
+    ["an empty sources argument", ["sources", ""], `Unexpected argument for "sources": "". ${help}`],
+  ]) {
+    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "jaryo-cli-args-"));
+    try {
+      const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd });
+      const empty = fs.readdirSync(cwd).length === 0;
+      if (error === null) {
+        ok(result.status === 0 && result.stdout.startsWith("usage: jaryo connect") && result.stderr === "" && empty,
+          `${label} prints usage and writes nothing`);
+      } else {
+        ok(result.status === 2 && result.stdout === "" && result.stderr === `${error}\n` && empty,
+          `${label} reports the expected error and writes nothing`);
+      }
+    } finally {
+      fs.rmSync(cwd, { recursive: true, force: true });
+    }
+  }
+}
+
 // "--" ends option parsing so a target path may start with "--"
 {
   const dashDir = fs.mkdtempSync(path.join(tmp, "dd-"));

@@ -31,7 +31,13 @@ Open `index.html` in your browser. Embedded data loads if fetch is blocked.
 
 ## Design tokens and read-only CLI
 
-The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a read-only CLI; packaging for that route is kept with the CLI work and is not duplicated here.
+The canonical tokens file is `tokens/jaryo.tokens.json`. The install route is a read-only CLI; it runs from a clone with Node.js 22 or later. From the repository root:
+
+```sh
+node spec/adaptor/jaryo-cli.mjs connect spec/pipeline/fixtures/nisi-bundle-demo-journal.jsonl --manifest spec/pipeline/nisi-bundle-demo.manifest.json
+```
+
+To install the prerelease CLI from a local tarball, see [Connect a pipeline (read-only)](spec/README.md#connect-a-pipeline-read-only).
 
 Buttons keep text labels (no glyph-only buttons). Missing readings say “Not measured” (the UNKNOWN step state is unchanged). The current-page indicator default is inverted; that is a documented default, not an owner-chosen style.
 
