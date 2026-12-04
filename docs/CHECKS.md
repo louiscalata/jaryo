@@ -10,7 +10,7 @@ node scripts/test_expanded_layout.mjs
 node scripts/test_ci_runners.mjs
 ```
 
-The Node tests check command parsing, engine-identity failure paths, focus and expanded-layout assessments with fixtures, and read `.github/workflows/ci.yml` to check runner routing and that every script it runs exists. They do not launch a browser or establish native browser behavior.
+The Node tests check command parsing, engine-identity failure paths, and focus and expanded-layout assessments with fixtures. They read every workflow YAML file in `.github/workflows/` to check runner routing and script paths. These checks run without launching a browser.
 
 `test_expanded_layout.mjs` uses fabricated snapshot rectangles, overflow metrics
 and resolved RGB styles. It imports no DOM or browser library. The existing
@@ -74,6 +74,8 @@ Expected:
 CI configures Playwright Firefox and WebKit smoke on GitHub-hosted Ubuntu 24.04 and Windows, plus hosted Chromium smoke, axe checks and forced-colors emulation. Mac checks remain browser-free. [CI workflow](../.github/workflows/ci.yml)
 
 The four-job CI matrix passed on `72f4e50` (push run `43667280382`) and PR head `d42ece7` (run `43665683075`), with engine identities verified as Firefox 132.0 and WebKit 18.2. Hosted Ubuntu 24.04 runs for #60, #61 and #62 logged the same identities and 326/326 checks for each engine. The run and job IDs for all five revisions are in Git history (`git show 44d24f5:roadmap.md`). A later head needs its own run.
+
+The audited historical PC jobs logged Chromium twice, so their passing counts establish Chromium coverage only. The audit identifies the affected jobs. [AGENTS.md](../AGENTS.md#ci-and-browser-boundary)
 
 Real Safari on Apple hardware and Windows forced-colors on hardware remain NOT_RUN. Chromium emulation does not establish those hardware results.
 

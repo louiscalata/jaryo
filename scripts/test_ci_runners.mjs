@@ -1,12 +1,13 @@
-// Browser-free check of CI runner routing in .github/workflows/ci.yml.
-// It reads the workflow as text (no YAML dependency) and checks:
-// - only pushes to main trigger push runs and can reach the self-hosted Mac;
+// Browser-free check of runner routing and script references in .github/workflows/.
+// It reads workflow YAML as text (no YAML dependency) and checks:
 // - no blocking job targets an offline self-hosted runner label (pc-win, box-linux);
 // - no Playwright job targets the Mac runner;
+// - every action is pinned and every script path the workflows run exists.
+// For ci.yml, it also checks:
+// - only pushes to main trigger push runs and can reach the self-hosted Mac;
 // - the required `browsers` job runs Firefox and WebKit on GitHub-hosted Ubuntu 24.04
 //   with a timeout and the same smoke commands and widths;
-// - the hosted Windows job runs the pinned Firefox and WebKit smoke matrix too;
-// - every script path the workflow runs exists.
+// - the hosted Windows job runs the pinned Firefox and WebKit smoke matrix too.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -14,8 +15,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const workflowPath = process.argv[2] || path.join(root, ".github", "workflows", "ci.yml");
-const text = fs.readFileSync(workflowPath, "utf8");
+const input = process.argv[2] || path.join(root, ".github", "workflows");
+const isDirectory = fs.statSync(input).isDirectory();
+const workflowFiles = isDirectory
+  ? fs.readdirSync(input).filter(file => /\.ya?ml$/.test(file)).sort().map(file => path.join(input, file))
+  : [input];
+const ciPath = isDirectory ? path.join(input, "ci.yml") : input;
 
 // Split the top-level `jobs:` mapping into job blocks keyed by job id (two-space indent).
 function parseJobs(source) {
@@ -46,6 +51,19 @@ function jobKey(job, key) {
   return match ? match[1].trim() : undefined;
 }
 
+function jobBlock(job, key) {
+  const start = job.lines.findIndex(line => line.startsWith(`    ${key}:`));
+  if (start < 0) return "";
+  let end = start + 1;
+  while (/^ {5,}/.test(job.lines[end] || "")) end++;
+  return job.lines.slice(start, end).join("\n");
+}
+
+function runnerLabels(job) {
+  const runsOn = jobBlock(job, "runs-on");
+  return /\bmatrix\s*(?:\.|\[)/.test(runsOn) ? runsOn + "\n" + jobBlock(job, "strategy") : runsOn;
+}
+
 // Step blocks start at "      - " (six spaces); each keeps its own lines.
 function steps(job) {
   const out = [];
@@ -61,19 +79,32 @@ function steps(job) {
 }
 
 const offlineLabels = ["pc-win", "box-linux"];
-const jobs = parseJobs(text);
+const workflows = workflowFiles.map(file => {
+  const source = fs.readFileSync(file, "utf8");
+  const workflowJobs = parseJobs(source);
+  assert.ok(workflowJobs.size, file + " has no job declarations");
+  return { file, source, jobs: workflowJobs };
+});
+const ci = workflows.find(workflow => workflow.file === ciPath);
+assert.ok(ci, "missing ci.yml in " + input);
+const { source: text, jobs } = ci;
 let passed = 0;
 function test(name, run) { run(); passed++; console.log("PASS", name); }
 function actionRefs(source) {
   return [...source.matchAll(/^[ \t]+(?:-[ \t]+)?uses: ([^\s]+)\s*$/gm)].map((match) => match[1]);
 }
 
-test("workflow limits its token to read-only contents and pins every action by commit", () => {
+test("CI uses a read-only token and all workflows pin actions by commit", () => {
   assert.match(text, /^permissions:\n  contents: read\s*$/m, "workflow token permissions must be read-only");
   for (const job of jobs.values()) assert.equal(jobKey(job, "permissions"), undefined, job.id + " must not override workflow token permissions");
-  const refs = actionRefs(text);
-  assert.ok(refs.length > 0, "workflow has no actions to validate");
-  for (const ref of refs) assert.match(ref, /^(?:\.\/[A-Za-z0-9._/-]+|[^@\s]+@[0-9a-f]{40})$/, "action must use a full commit SHA or a local path: " + ref);
+  for (const workflow of workflows) {
+    const refs = actionRefs(workflow.source);
+    if (workflow === ci) assert.ok(refs.length > 0, "CI workflow has no actions to validate");
+    for (const ref of refs) {
+      assert.match(ref, /^(?:\.\/[A-Za-z0-9._/-]+|[^@\s]+@[0-9a-f]{40})$/,
+        `${workflow.file}: action must use a full commit SHA or a local path: ${ref}`);
+    }
+  }
 });
 
 test("action ref parser handles list-style and named steps", () => {
@@ -100,17 +131,20 @@ test("workflow triggers on main pushes and all pull requests", () => {
     "workflow must trigger on main pushes and all pull requests");
 });
 
-for (const job of jobs.values()) {
-  const runsOn = jobKey(job, "runs-on") || "";
-  const optional = jobKey(job, "continue-on-error") === "true";
-  const body = job.lines.join("\n");
-  test(job.id + ": no blocking job waits on an offline self-hosted runner", () => {
-    for (const label of offlineLabels) {
-      assert.ok(optional || !runsOn.includes(label), job.id + " runs-on " + runsOn + " needs " + label + " but is not continue-on-error");
+for (const workflow of workflows) {
+  for (const job of workflow.jobs.values()) {
+    const name = `${path.basename(workflow.file)} / ${job.id}`;
+    const runsOn = runnerLabels(job);
+    const optional = jobKey(job, "continue-on-error") === "true";
+    const body = job.lines.join("\n");
+    test(name + ": no blocking job waits on an offline self-hosted runner", () => {
+      for (const label of offlineLabels) {
+        assert.ok(optional || !runsOn.includes(label), name + " " + runsOn + " needs " + label + " but is not continue-on-error");
+      }
+    });
+    if (/\bplaywright\b|scripts\/browser\//i.test(body)) {
+      test(name + ": Playwright job never targets the Mac runner", () => assert.ok(!runsOn.includes("mac-m5"), name + " " + runsOn));
     }
-  });
-  if (/playwright/.test(body)) {
-    test(job.id + ": Playwright job never targets the Mac runner", () => assert.ok(!runsOn.includes("mac-m5"), job.id + " runs-on " + runsOn));
   }
 }
 
@@ -190,17 +224,19 @@ test("agent and verification guides describe the hosted Windows browser job", ()
   }
 });
 
-test("every script the workflow runs exists", () => {
+test("every script the workflows run exists", () => {
   const missing = [];
   let count = 0;
-  for (const job of jobs.values()) {
-    for (const step of steps(job)) {
-      for (const line of step.body.split("\n")) {
-        if (/^\s*if \[ -f /.test(line)) continue; // guarded optional file
-        for (const m of line.matchAll(/\b(?:node|python3)\s+(?:--check\s+)?([\w./-]+\.(?:mjs|js|py))\b/g)) {
-          count++;
-          const file = path.join(root, step.workingDirectory, m[1]);
-          if (!fs.existsSync(file)) missing.push(job.id + ": " + path.relative(root, file));
+  for (const workflow of workflows) {
+    for (const job of workflow.jobs.values()) {
+      for (const step of steps(job)) {
+        for (const line of step.body.split("\n")) {
+          if (/^\s*if \[ -f /.test(line)) continue; // guarded optional file
+          for (const m of line.matchAll(/\b(?:node|python3)\s+(?:--check\s+)?([\w./-]+\.(?:mjs|js|py))\b/g)) {
+            if (workflow === ci) count++;
+            const file = path.join(root, step.workingDirectory, m[1]);
+            if (!fs.existsSync(file)) missing.push(`${path.basename(workflow.file)} / ${job.id}: ${path.relative(root, file)}`);
+          }
         }
       }
     }
@@ -251,10 +287,11 @@ test("Node warning policy reaches every Node test step and its children", () => 
 
 // Self-test of the parser on fixtures, so a parser bug cannot make the routing checks pass vacuously.
 test("parser flags a blocking pc-win job and accepts an optional one", () => {
-  const fixture = (extra) => "jobs:\n  win:\n    runs-on: [self-hosted, pc-win]\n" + extra + "    steps:\n      - run: echo hi\n";
+  const fixture = (extra) => "jobs:\n  win:\n    runs-on:\n      - self-hosted\n      - pc-win\n" + extra + "    steps:\n      - run: echo hi\n";
   const blocking = parseJobs(fixture("")).get("win");
   const optional = parseJobs(fixture("    continue-on-error: true\n")).get("win");
-  assert.ok(jobKey(blocking, "runs-on").includes("pc-win"));
+  assert.match(runnerLabels(blocking), /pc-win/);
+  assert.doesNotMatch(runnerLabels(blocking), /steps:/);
   assert.equal(jobKey(blocking, "continue-on-error"), undefined);
   assert.equal(jobKey(optional, "continue-on-error"), "true");
 });
