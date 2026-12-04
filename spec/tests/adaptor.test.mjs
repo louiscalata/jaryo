@@ -340,6 +340,27 @@ for (const r of await suite(real)) { count++; console.log(r.pass ? "PASS" : "FAI
   ck("end to end: the adaptor shows exactly the runner's statuses", view.steps.map(s => s.state).join() === "OK,FAILED,FAILED,BLOCKED,BLOCKED,REVIEW");
   ck("runner: no heartbeat is written when the manifest declares none", !recs.some(r => r.event === "heartbeat"));
 
+  const continued = [
+    'PASSWORD="fixture-first\\\nAPI_KEY="fixture-second" status=done',
+    "Authorization: 'fixture-third\\\r\nAPI_KEY='fixture-fourth'",
+    'Authorization: "fixture-fifth\\\rfixture-continuation"',
+  ].join("\n");
+  const credentialManifest = path.join(tmp, "continued-credentials.json");
+  const credentialRuns = path.join(tmp, "continued-credential-runs");
+  fs.writeFileSync(credentialManifest, JSON.stringify({ ...man, steps: [{ id: "credentials", needs: [],
+    cmd: [process.execPath, "-e", `process.stdout.write(${JSON.stringify(continued)})`],
+  }] }));
+  const credentialRun = spawnSync(process.execPath, [path.join(root, "pipeline/run.mjs"),
+    "--manifest", credentialManifest, "--runs-dir", credentialRuns, "--cwd", tmp], { encoding: "utf8" });
+  const credentialRecord = fs.readFileSync(path.join(credentialRuns, "run-0001.jsonl"), "utf8");
+  const credentialResult = credentialRecord.trim().split("\n").map(JSON.parse).find(entry => entry.status === "ok");
+  ck("runner: continued credentials and later assignments are masked in the raw journal",
+    credentialRun.status === 0 && !credentialRecord.includes("fixture-") &&
+    JSON.stringify(credentialResult?.tail) === JSON.stringify([
+      "PASSWORD=[REDACTED]", "API_KEY=[REDACTED] status=done", "Authorization: [REDACTED]\r",
+      "API_KEY=[REDACTED]", "Authorization: [REDACTED]",
+    ]));
+
   // A declared heartbeat: the runner writes one per interval while a step runs, and only then.
   const hman = { id: "h", name: "H", declares: { actions: ["run"], heartbeat: { intervalMs: 200, staleAfterMs: 2000 } }, steps: [
     { id: "slow", name: "Slow", needs: [], cmd: ["node", "-e", "setTimeout(() => console.log('done'), 1100)"] },

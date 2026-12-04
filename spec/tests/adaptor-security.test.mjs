@@ -199,6 +199,55 @@ export function suite({ buildView, readRecord }) {
       assert.deepEqual(tail, ["PASSWORD=[REDACTED]"]);
     }
   });
+  for (const [name, lineBreak] of [["LF", "\n"], ["CRLF", "\r\n"], ["CR", "\r"]]) {
+    for (const quote of ['"', "'"]) {
+      const input = `PASSWORD=${quote}first\\${lineBreak}second third`;
+      test(`unterminated ${quote} assignment redacts through escaped ${name}`, () => {
+        assert.deepEqual(tailView([input]), ["PASSWORD=[REDACTED]"]);
+      });
+      test(`closed ${quote} assignment redacts through escaped ${name}`, () => {
+        assert.deepEqual(tailView([`${input}${quote} status=done`]), ["PASSWORD=[REDACTED] status=done"]);
+      });
+      test(`unterminated ${quote} assignment leaves a new assignment after escaped ${name}`, () => {
+        const later = `API_KEY=${quote}fixture-later with spaces${quote} status=done`;
+        const expected = `PASSWORD=[REDACTED]${lineBreak}API_KEY=[REDACTED] status=done`;
+        assert.equal(tailView([`PASSWORD=${quote}fixture-first\\${lineBreak}${later}`]).join("\n"), expected);
+      });
+      const header = `Authorization: ${quote}fixture-first\\${lineBreak}fixture-continuation`;
+      test(`unterminated ${quote} Authorization value redacts through escaped ${name}`, () => {
+        assert.deepEqual(tailView([header]), ["Authorization: [REDACTED]"]);
+      });
+      test(`closed ${quote} Authorization value redacts through escaped ${name}`, () => {
+        assert.equal(tailView([`${header}${quote}${lineBreak}status=done`]).join("\n"),
+          `Authorization: [REDACTED]${lineBreak}status=done`);
+      });
+      test(`unterminated ${quote} Authorization value leaves a new assignment after escaped ${name}`, () => {
+        const later = `API_KEY=${quote}fixture-later with spaces${quote} status=done`;
+        const expected = `Authorization: [REDACTED]${lineBreak}API_KEY=[REDACTED] status=done`;
+        assert.equal(tailView([`Authorization: ${quote}fixture-first\\${lineBreak}${later}`]).join("\n"), expected);
+      });
+    }
+  }
+  test("a continued credential stops before a later quoted key and value", () => {
+    assert.deepEqual(tailView(['PASSWORD="fixture-first\\\nfixture-continuation "API_KEY": "fixture-second"']), [
+      "PASSWORD=[REDACTED]", '"API_KEY": [REDACTED]',
+    ]);
+  });
+  test("a continued credential stops before a later credential using the other quote style", () => {
+    assert.deepEqual(tailView(['PASSWORD="fixture-first\\\nAPI_KEY=\'fixture-second\' status=done']), [
+      "PASSWORD=[REDACTED]", "API_KEY=[REDACTED] status=done",
+    ]);
+  });
+  test("assignment-shaped text stays masked inside a closed multiline assignment", () => {
+    assert.deepEqual(tailView(['PASSWORD="fixture-first\\\nAPI_KEY=fixture-second fixture-last" status=done']), [
+      "PASSWORD=[REDACTED] status=done",
+    ]);
+  });
+  test("assignment-shaped text stays masked inside a closed multiline Authorization value", () => {
+    assert.deepEqual(tailView(['Authorization: "fixture-first\\\nAPI_KEY=\'fixture-second\' fixture-last"', "status=done"]), [
+      "Authorization: [REDACTED]", "status=done",
+    ]);
+  });
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
   });
@@ -253,6 +302,15 @@ export function suite({ buildView, readRecord }) {
   });
   test("long blank run without an END marker redacts in bounded time", () => {
     const tail = bounded(["token" + " ".repeat(131072), "done"]); assert.deepEqual(tail, [("token" + " ".repeat(495)), "done"]);
+  });
+  test("a 1 MiB stream of escaped breaks and later assignments redacts in bounded time", () => {
+    const input = 'PASSWORD="fixture-first\\\r\nAPI_KEY="fixture-second" status=done\n';
+    const repeats = Math.floor((1024 * 1024) / input.length);
+    const text = input.repeat(repeats).padEnd(1024 * 1024, " ");
+    assert.deepEqual(bounded([text]).slice(-5, -1), [
+      "PASSWORD=[REDACTED]\r", "API_KEY=[REDACTED] status=done",
+      "PASSWORD=[REDACTED]\r", "API_KEY=[REDACTED] status=done",
+    ]);
   });
   test("credential name after a long hyphenated run is still redacted", () => {
     const tail = bounded(["x-".repeat(100) + "token=fixture-hidden-value", "a=api-key=fixture-second"]);

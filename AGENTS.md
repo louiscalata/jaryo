@@ -73,9 +73,9 @@ The adaptor test creates private temporary fixtures; it does not rewrite the tra
 
 ## CI and browser boundary
 
-The workflow runs on push and pull_request with five jobs. This table describes configured coverage; engine identity must also be verified in native receipts:
+The workflow has five jobs and runs on pushes to `main` and all pull requests. Confirm browser engine identity in the job results.
 
-| Job | Same-repository event | Fork pull request | Coverage |
+| Job | Push to `main` | Any pull request | Coverage |
 | --- | --- | --- | --- |
 | `check` | self-hosted `mac-m5` | hosted `ubuntu-latest` | Python/Node/static/DOM checks, spec checks and spec hashes |
 | `browsers` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Playwright 1.49.1 Firefox and WebKit smoke at 1280, 375 and 260 |
@@ -83,9 +83,9 @@ The workflow runs on push and pull_request with five jobs. This table describes 
 | `forced-colors` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Chromium forced-colors emulation |
 | `chromium` | hosted `ubuntu-24.04` | hosted `ubuntu-24.04` | Chromium smoke at 1280, 375 and 260 plus default-view axe checks in light/dark at 1280 and 375 |
 
-Audited historical `browsers` jobs for #29, #35, #44, #45, #46 and #32 each reported Chromium twice. This is consistent with legacy Windows PowerShell losing the empty positional argument; historical child argv and exact PowerShell versions were not captured. Their successful job counts remain facts, but those receipts do not prove Firefox or WebKit. The corrected CLI uses `--browser=firefox`, `--browser=webkit` or `--browser=chromium`, prints requested/actual engine and version, and fails an identity mismatch. Firefox/WebKit identity is verified on `72f4e50` (push run `43667280382`) and PR head `d42ece7` (run `43665683075`); `roadmap.md` holds the receipts, and a later head needs its own run.
+Audited historical `browsers` jobs for #29, #35, #44, #45, #46 and #32 each reported Chromium twice. This is consistent with legacy Windows PowerShell losing the empty positional argument; historical child argv and exact PowerShell versions were not captured. Their successful job counts remain facts, but those receipts do not prove Firefox or WebKit. The corrected CLI uses `--browser=firefox`, `--browser=webkit` or `--browser=chromium`, prints requested/actual engine and version, and fails an identity mismatch. Firefox and WebKit identities were verified on `72f4e50` (push run `43667280382`) and PR head `d42ece7` (run `43665683075`). The historical results are in `git show 44d24f5:roadmap.md`.
 
-Concurrency groups PR runs by PR number and cancels their superseded runs. Push runs use unique run-ID groups and are not cancelled by this rule. Keep the event name in the group so PR and push runs do not share a scheduling group. Accepted source revisions and their native CI receipts are recorded in `roadmap.md`; a later guide or source revision still needs its own current-head checks.
+Concurrency groups PR runs by PR number and cancels their superseded runs. Push runs use unique run-ID groups and are not cancelled by this rule. Keep the event name in the group so PR and push runs do not share a scheduling group. Check the GitHub Actions runs for the revision under review. The repository also retains reports and screenshots under `verification/`.
 
 Never run Playwright, headless Chrome or Lighthouse on the Mac. Keep Mac checks to the static and jsdom commands above. Use the workflow's dependency and browser commands on its hosted Linux runners. No CI job uses the self-hosted PC runner; `scripts/test_ci_runners.mjs` fails if a blocking job targets an offline self-hosted label (`pc-win`, `box-linux`) or a Playwright job targets the Mac.
 
