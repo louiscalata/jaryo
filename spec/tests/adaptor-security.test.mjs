@@ -186,6 +186,19 @@ export function suite({ buildView, readRecord }) {
     assert.deepEqual(tailView(["PASSWORD=\"first second\""]), ["PASSWORD=[REDACTED]"]);
     assert.deepEqual(tailView(["PASSWORD='first second'"]), ["PASSWORD=[REDACTED]"]);
   });
+  test("unterminated quoted assignments redact through end of input", () => {
+    for (const input of [
+      'PASSWORD="first second',
+      "PASSWORD='first second",
+      'PASSWORD="first\\',
+      "PASSWORD='first\\",
+      'PASSWORD="first\nsecond visible',
+      "PASSWORD='first\nsecond visible",
+    ]) {
+      const tail = tailView([input]);
+      assert.deepEqual(tail, ["PASSWORD=[REDACTED]"]);
+    }
+  });
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
   });
@@ -232,7 +245,7 @@ export function suite({ buildView, readRecord }) {
   test("ordinary output keeps final line and character bounds", () => {
     assert.deepEqual(tailView(Array.from({ length: 10 }, (_, i) => "x".repeat(600) + i)), Array(6).fill("x".repeat(500)));
   });
-  // LOU-89: the old nested-star credential-name rule and the unanchored END-marker check were cubic/quadratic here
+  // Keep long near-match and blank-run cases bounded to catch regex backtracking.
   // (an 8 KB run took tens of seconds); the bound is ~1000x the current cost, so it is not timing-sensitive on CI.
   const bounded = (tail, ms = 2000) => { const t0 = performance.now(), out = tailView(tail), took = performance.now() - t0; assert.ok(took < ms, `redaction took ${took.toFixed(0)} ms`); return out; };
   test("long credential-name near-match without an assignment redacts in bounded time", () => {

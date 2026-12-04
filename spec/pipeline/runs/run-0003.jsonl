@@ -11,5 +11,5 @@
 {"run":3,"ts":"2026-11-08T03:48:01.016Z","step":"run_adaptor_tests","status":"ok","exit":0,"ms":309,"tail":["PASS mutation caught: accept a run-end from another run","PASS mutation caught: drop retry from the review list","PASS mutation caught: sort record files as text","PASS mutation caught: uncapped tail","PASS mutation caught: a duplicate id keeps its state","63/63 passed"]}
 {"run":3,"ts":"2026-11-08T03:48:01.016Z","step":"run_render_tests","event":"step-start"}
 {"run":3,"ts":"2026-11-08T03:48:01.422Z","step":"run_render_tests","status":"ok","exit":0,"ms":406,"tail":["ERROR: failed to copy trust settings of system certificate-25291","ERROR: failed to copy trust settings of system certificate-25291","ERROR: failed to copy trust settings of system certificate-25291","ERROR: failed to copy trust settings of system certificate-25291","ERROR: failed to copy trust settings of system certificate-25291","ERROR: failed to copy trust settings of system certificate-25291"]}
-{"run":3,"ts":"2026-11-08T03:48:01.422Z","step":"request_codex_review","status":"review","reason":"starts a paid external review; needs an operator's go-ahead"}
+{"run":3,"ts":"2026-11-08T03:48:01.422Z","step":"request_external_review","status":"review","reason":"starts a paid external review; needs an operator's go-ahead"}
 {"run":3,"ts":"2026-11-08T03:48:01.422Z","event":"run-end"}

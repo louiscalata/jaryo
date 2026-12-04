@@ -104,8 +104,8 @@
       ]
     },
     {
-      "id": "request_codex_review",
-      "name": "Request Codex review",
+      "id": "request_external_review",
+      "name": "Request external review",
       "needs": [
         "run_decision_tests",
         "check_tokens",

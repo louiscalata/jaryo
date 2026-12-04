@@ -22,7 +22,7 @@ function redactOrphanKeyEnds(text) {
 // so a multiline private key cannot escape a tail window. The URL scheme is bounded so a long word is scanned in
 // linear time; the runner redacts up to 1 MiB per stream. A credential name is tried only from the first word
 // character of its [\w-] run (the leftmost start the old nested-star form could match), so a long near-match run
-// is scanned once instead of backtracking from every boundary inside it (LOU-89).
+// is scanned once instead of backtracking from every boundary inside it.
 export function redactText(text) {
   const blocks = String(text)
     .replace(/-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g, "[REDACTED PRIVATE KEY]");
@@ -43,7 +43,7 @@ export function redactText(text) {
       if (urlPath.includes("@")) return prefix + "[REDACTED]";
       return prefix + "[REDACTED]@" + rest.slice(at + 1);
     })
-    .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[^\s]+)/gi, "$1[REDACTED]")
+    .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*(?:"|\\?$)|'(?:\\.|[^'\\])*(?:'|\\?$)|[^\s]+)/gi, "$1[REDACTED]")
     .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, "[REDACTED]");
 }
 

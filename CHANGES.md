@@ -1,6 +1,5 @@
-# CHANGES — 2026-11-09 polish (grok-bot-1)
+# CHANGES — 2026-11-09 polish
 
-Base: `jaryo-adaptive-design-lab-lab-20261106-kb-20261106-221648-importrefresh.zip` (unmodified).
 The 85 option IDs and their content are unchanged (80 monochrome F01–F16 plus 5 color F17).
 
 ## Visual direction
@@ -72,7 +71,6 @@ The 85 option IDs and their content are unchanged (80 monochrome F01–F16 plus 
 
 # CHANGES — 2026-11-09 legacy UI/UX + Red interactive UI
 
-Base: `jaryo-adaptive-design-lab-20261109-grokbot1.zip` (Grok's Bot 1 polish). Worked in a **new** folder; Bot 1's tree was not modified.
 
 ## Additive catalog (original 85 untouched)
 - The 85 option IDs and their content are unchanged.
@@ -95,7 +93,7 @@ The live lab is published at https://louiscalata.github.io/jaryo/.
 
 ## Not done
 - Real screen readers and real phones are still not claimed.
-- Real Safari on Apple hardware is not claimed. CI configures Playwright Firefox and WebKit checks, but the audited historical PC jobs ran Chromium twice. Those passing counts do not establish Firefox or WebKit coverage; see [roadmap.md](roadmap.md#browser-identity-correction) for the current acceptance gates.
+- Real Safari on Apple hardware is not claimed. CI configures Playwright Firefox and WebKit checks, but the audited historical PC jobs ran Chromium twice. Those passing counts do not establish Firefox or WebKit coverage; see [docs/CHECKS.md](docs/CHECKS.md) and [AGENTS.md](AGENTS.md#ci-and-browser-boundary) for retained CI receipts and acceptance gates.
 
 
 # CHANGES — 2026-11-09 typography-1 reference (lab-wide)
