@@ -1,4 +1,4 @@
-"""Fixture tests for the Python oracle in check_suite_token_differential.py (LOU-86)."""
+"""Fixture tests for the Python oracle in check_suite_token_differential.py."""
 
 import importlib.util
 import json
