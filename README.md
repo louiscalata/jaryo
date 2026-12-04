@@ -40,7 +40,7 @@ Buttons keep text labels (no glyph-only buttons). Missing readings say “Not me
 - 19 families · 85 curated + 12 optional (97 total). The 85 curated options are 80 monochrome (F01–F16) and 5 color (F17). The 12 optional options are 8 legacy studies (F18) and 4 Red interactive UI (F19).
 - Theme: System / Light / Dark (persisted separately from choices)
 - Shared typography tokens in `lab.css` (see [docs/TYPOGRAPHY-PRINCIPLES.md](docs/TYPOGRAPHY-PRINCIPLES.md)). Latin OFL faces load from `assets/fonts/`; licenses are in [docs/FONTS.md](docs/FONTS.md).
-- Token export: `tokens/jaryo.tokens.json` (DTCG 2025.10 conformant: Design Tokens Format Module 2025.10 and Color Module 2025.10), written by `scripts/export_tokens.py` from `lab.css`. This file is the canonical tokens source. AGIW Suite kit consumption of it is Suite-side work and is not done in this repository.
+- Token export: `tokens/jaryo.tokens.json` (DTCG 2025.10 conformant: Design Tokens Format Module 2025.10 and Color Module 2025.10), written by `scripts/export_tokens.py` from `lab.css`. The authoring source is `lab.css`; this JSON is its generated export. AGIW Suite kit consumption of it is Suite-side work and is not done in this repository.
 - Layouts from about 260px wide to desktop
 - Keyboard support for option groups and tabs (arrow keys, Home/End, Space)
 - Reduced-motion support via `prefers-reduced-motion`
