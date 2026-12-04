@@ -43,7 +43,7 @@ export function redactText(text) {
       if (urlPath.includes("@")) return prefix + "[REDACTED]";
       return prefix + "[REDACTED]@" + rest.slice(at + 1);
     })
-    .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*(?:"|\\?$)|'(?:\\.|[^'\\])*(?:'|\\?$)|[^\s]+)/gi, "$1[REDACTED]")
+    .replace(/\b(?<=(?:^|[^\w-])-*)(?=[\w-]*?(?:token|secret|password|passwd|api[_-]?key|authorization|credential|private[_-]?key|access[_-]?key))([\w-]*["']?\s*[:=]\s*)(?:"(?:\\(?:\r\n?|[^\r])|[^"\\])*(?:"|\\?$)|'(?:\\(?:\r\n?|[^\r])|[^'\\])*(?:'|\\?$)|[^\s]+)/gi, "$1[REDACTED]")
     .replace(/\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_[A-Za-z0-9_]{16,}|(?:AKIA|ASIA)[A-Z0-9]{16}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g, "[REDACTED]");
 }
 

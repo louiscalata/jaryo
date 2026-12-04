@@ -1,5 +1,6 @@
 // Browser-free check of CI runner routing in .github/workflows/ci.yml.
 // It reads the workflow as text (no YAML dependency) and checks:
+// - only pushes to main trigger push runs and can reach the self-hosted Mac;
 // - no blocking job targets an offline self-hosted runner label (pc-win, box-linux);
 // - no Playwright job targets the Mac runner;
 // - the required `browsers` job runs Firefox and WebKit on GitHub-hosted Ubuntu 24.04
@@ -24,9 +25,16 @@ function parseJobs(source) {
   const jobs = new Map();
   let current;
   for (const line of lines.slice(start + 1)) {
+    if (/^\s*(?:#|$)/.test(line)) continue;
     if (/^\S/.test(line)) break;
-    const id = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
-    if (id) { current = { id: id[1], lines: [] }; jobs.set(id[1], current); continue; }
+    if (/^ {2}\S/.test(line)) {
+      const id = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
+      assert.ok(id, "unsupported job declaration: " + line.trim());
+      assert.ok(!jobs.has(id[1]), "duplicate job declaration: " + id[1]);
+      current = { id: id[1], lines: [] };
+      jobs.set(current.id, current);
+      continue;
+    }
     if (current) current.lines.push(line);
   }
   return jobs;
@@ -75,6 +83,21 @@ test("action ref parser handles list-style and named steps", () => {
 
 test("workflow defines the required check and browser coverage jobs", () => {
   for (const id of ["check", "browsers", "windows-browsers", "forced-colors"]) assert.ok(jobs.has(id), "missing job " + id);
+});
+
+test("only pushes to main can select a self-hosted runner and all pull requests are hosted", () => {
+  const macOnMainPush = "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && fromJSON('[\"self-hosted\",\"mac-m5\"]') || 'ubuntu-latest' }}";
+  const hostedRunners = new Set(["ubuntu-latest", "ubuntu-24.04", "windows-latest"]);
+  assert.equal(jobKey(jobs.get("check"), "runs-on"), macOnMainPush, "check must use the Mac only for main pushes");
+  for (const job of jobs.values()) {
+    if (job.id === "check") continue;
+    assert.ok(hostedRunners.has(jobKey(job, "runs-on")), job.id + " must use a GitHub-hosted runner for every event");
+  }
+});
+
+test("workflow triggers on main pushes and all pull requests", () => {
+  assert.match(text, /^on:\r?\n  push:\r?\n    branches: \[main\]\r?\n  pull_request:\r?\n\s*^permissions:/m,
+    "workflow must trigger on main pushes and all pull requests");
 });
 
 for (const job of jobs.values()) {

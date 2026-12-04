@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -13,9 +14,8 @@ concurrency:
 
 jobs:
   check:
-    # Same-repo events use Louis's Mac runner (Python and Node checks only); fork pull requests stay
-    # on GitHub-hosted Ubuntu. Browser jobs never target the Mac.
-    runs-on: ${{ github.event_name == 'push' && fromJSON('["self-hosted","mac-m5"]') || 'ubuntu-latest' }}
+    # Only main pushes use the Mac runner for Python and Node checks. All pull requests use hosted Ubuntu.
+    runs-on: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && fromJSON('["self-hosted","mac-m5"]') || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

@@ -199,6 +199,17 @@ export function suite({ buildView, readRecord }) {
       assert.deepEqual(tail, ["PASSWORD=[REDACTED]"]);
     }
   });
+  for (const [name, lineBreak] of [["LF", "\n"], ["CRLF", "\r\n"], ["CR", "\r"]]) {
+    for (const quote of ['"', "'"]) {
+      const input = `PASSWORD=${quote}first\\${lineBreak}second third`;
+      test(`unterminated ${quote} assignment redacts through escaped ${name}`, () => {
+        assert.deepEqual(tailView([input]), ["PASSWORD=[REDACTED]"]);
+      });
+      test(`closed ${quote} assignment redacts through escaped ${name}`, () => {
+        assert.deepEqual(tailView([`${input}${quote} status=done`]), ["PASSWORD=[REDACTED] status=done"]);
+      });
+    }
+  }
   test("an at sign in a URL path without userinfo is preserved", () => {
     assert.deepEqual(tailView(["https://example.test/path@segment"]), ["https://example.test/path@segment"]);
   });
