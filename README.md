@@ -63,9 +63,15 @@ Buttons keep text labels (no glyph-only buttons). Missing readings say “Not me
 
 ![Lab light, 1280px](docs/screenshots/lab-light-1280.png)
 
+Nov 9, 2026
+
 ![Lab dark, 1280px](docs/screenshots/lab-dark-1280.png)
 
+Nov 9, 2026
+
 ![Lab light, 260px](docs/screenshots/lab-light-260.png)
+
+Nov 9, 2026
 
 ## Checks
 
