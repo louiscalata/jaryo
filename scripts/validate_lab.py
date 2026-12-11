@@ -2,7 +2,10 @@
 """Non-browser validation for the Jaryo adaptive design lab."""
 
 from __future__ import annotations
-import json, re, sys
+
+import json
+import re
+import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
